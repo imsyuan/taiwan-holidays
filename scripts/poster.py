@@ -381,8 +381,8 @@ def render_poster_page(gp, year, calendar, holidays, years, lang):
             holiday_names.append(h)
 
     if zh:
-        title = f"{year} 年行事曆（民國 {roc_year(year)} 年）A4 一頁圖・可下載 PNG／PDF｜{gp.SITE_NAME}"
-        description = (f"{year} 年（民國 {roc_year(year)} 年）台灣行事曆一頁圖：12 個月一張 A4，標示週末、國定假日、補假、補班日，"
+        title = f"{year} 年行事曆（民國 {roc_year(year)} 年）連假・國定假日 A4 一頁圖，下載 PNG／PDF｜{gp.SITE_NAME}"
+        description = (f"{year} 年（民國 {roc_year(year)} 年）台灣行事曆一頁圖：12 個月一張 A4，標示 {year} 連假、國定假日、補假、補班日與週末，"
                        f"含農曆與節氣。免費下載高解析 PNG 或列印成 PDF。")
         h1 = f"{year} 年行事曆（民國 {roc_year(year)} 年）"
         lead = (f"把 {year} 年全年 12 個月放在一張 A4 直式圖上：週末與國定假日上色、補班日加藍框，並標示農曆與節氣。"

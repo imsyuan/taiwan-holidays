@@ -35,6 +35,9 @@ import poster
 
 ROOT = Path(__file__).resolve().parent.parent
 DATA_DIR = ROOT / "data"
+SCRIPTS_DIR = ROOT / "scripts"
+# 這些腳本決定頁面內容；sitemap 的 lastmod 會一併參考它們的最後變動日。
+PAGE_SCRIPTS = ("generate_pages.py", "en_pages.py", "poster.py")
 
 SITE = "https://tw-holidays.gooliya.com"
 SITE_NAME = "Taiwan Holidays"
@@ -52,6 +55,8 @@ GENERATED_MARK = "<!-- generated-by: scripts/generate_pages.py -->"
 # 首頁 index.html 內由本腳本維護的區塊（標記之間的內容會被整段重寫，標記本身保留）。
 PAGES_BLOCK = ("<!-- pages:begin -->", "<!-- pages:end -->")
 PAGES_NOSCRIPT_BLOCK = ("<!-- pages-noscript:begin -->", "<!-- pages-noscript:end -->")
+HOME_FAQ_BLOCK = ("<!-- home-faq:begin -->", "<!-- home-faq:end -->")
+HOME_FAQ_HTML_BLOCK = ("<!-- home-faq-html:begin -->", "<!-- home-faq-html:end -->")
 
 # 線上 /api.html 會 307 轉到 /api（Cloudflare 靜態資源預設去掉 .html），所以 canonical／sitemap 用 /api。
 API_PATH = "/api"
@@ -548,16 +553,49 @@ def makeup_sentence(ym, since):
     return text
 
 
-def hub_faqs(ym, since):
+def faq_total(ym):
     y = ym["year"]
-    runs = ym["runs"]
-    faqs = []
-    faqs.append((
+    return (
         f"{y} 年台灣有幾天國定假日？",
         f"依政府公告的辦公日曆，{y} 年有 {len(ym['holidays'])} 筆放假紀錄（含 {ym['buja_count']} 天補假，"
         f"以及 {ym['weekend_holiday_count']} 個落在週六、週日的假日），全年 {ym['total_days']} 天中放假 "
         f"{ym['off_days']} 天（含週末）、上班 {ym['work_days']} 天。",
-    ))
+    )
+
+
+def faq_runs(ym):
+    """連假有幾個、合計幾天、各是哪幾天；沒有連假時回傳 None。"""
+    y, runs = ym["year"], ym["runs"]
+    if not runs:
+        return None
+    total = sum(r["length"] for r in runs)
+    return (
+        f"{y} 年有幾個連假？有哪些？",
+        f"{y} 年（民國 {poster.roc_year(y)} 年）共有 {len(runs)} 個 3 天以上的連假（含週末），合計 {total} 天："
+        + "、".join(f"{r['name']} {date_span(r['start'], r['end'])}（{r['length']} 天）" for r in runs) + "。",
+    )
+
+
+def faq_longest(ym):
+    y, lg = ym["year"], ym["longest"]
+    if not lg:
+        return None
+    return (
+        f"{y} 年最長的連假是哪一段？",
+        f"{y} 年最長的連假是{lg['name']}：{long_date(lg['start'])} 至 {long_date(lg['end'])}，共 {lg['length']} 天。"
+        + (f"若在前後請 {lg['combo']['leaveSpent']} 天假，最長可連休 {lg['combo']['totalDaysOff']} 天。" if lg.get("combo") else ""),
+    )
+
+
+def faq_makeup(ym, since):
+    return (f"{ym['year']} 年有補班日嗎？", makeup_sentence(ym, since))
+
+
+def hub_faqs(ym, since):
+    y = ym["year"]
+    runs = ym["runs"]
+    faqs = [f for f in (faq_runs(ym), faq_longest(ym)) if f]
+    faqs.append(faq_total(ym))
     lny = next((r for r in runs if r["slug"].startswith("lunar-new-year")), None)
     if lny:
         faqs.append((
@@ -565,14 +603,7 @@ def hub_faqs(ym, since):
             f"{y} 年春節連假從 {long_date(lny['start'])} 放到 {long_date(lny['end'])}，連續 {lny['length']} 天，"
             f"包含{'、'.join(lny['holiday_names'])}" + (f"與 {lny['weekend_days']} 天週末" if lny["weekend_days"] else "") + "。",
         ))
-    if ym["longest"]:
-        lg = ym["longest"]
-        faqs.append((
-            f"{y} 年最長的連假是哪一段？",
-            f"{y} 年最長的連假是{lg['name']}：{long_date(lg['start'])} 至 {long_date(lg['end'])}，共 {lg['length']} 天。"
-            + (f"若在前後請 {lg['combo']['leaveSpent']} 天假，最長可連休 {lg['combo']['totalDaysOff']} 天。" if lg.get("combo") else ""),
-        ))
-    faqs.append((f"{y} 年有補班日嗎？", makeup_sentence(ym, since)))
+    faqs.append(faq_makeup(ym, since))
     if ym["plans"]:
         best = ym["plans"][0]
         host = ym["run_lookup"].get(iso_to_date(best["offRange"]["start"])) or ym["run_lookup"].get(iso_to_date(best["offRange"]["end"]))
@@ -581,12 +612,6 @@ def hub_faqs(ym, since):
         if len(ym["plans"]) > 1:
             a += f"次佳方案：{plan_sentence(ym['plans'][1])}。"
         faqs.append((f"{y} 年請哪幾天假最划算？", a))
-    if runs:
-        faqs.append((
-            f"{y} 年有幾個 3 天以上的連假？",
-            f"{y} 年共有 {len(runs)} 個 3 天以上的連假（含週末）："
-            + "、".join(f"{r['name']} {date_span(r['start'], r['end'])}（{r['length']} 天）" for r in runs) + "。",
-        ))
     for slug in ("national-day", "tomb-sweeping", "dragon-boat", "mid-autumn"):
         r = next((r for r in runs if r["slug"].startswith(slug)), None)
         if r:
@@ -612,12 +637,13 @@ def render_hub(ym, years, all_loaded, since):
     runs = ym["runs"]
     lg = ym["longest"]
     canonical = f"{SITE}/{y}/"
-    title = f"{y} 台灣國定假日・連假與請假攻略｜{SITE_NAME}"
+    roc = poster.roc_year(y)
+    title = f"{y} 連假・國定假日・{roc} 年行事曆與請假攻略｜{SITE_NAME}"
     desc_runs = f"{len(runs)} 個 3 天以上連假" if runs else "沒有 3 天以上的連假"
     desc_long = f"，最長是{lg['name']} {date_span(lg['start'], lg['end'])} 共 {lg['length']} 天" if lg else ""
     desc_makeup = "沒有補班日" if not ym["makeup"] else f"補班 {len(ym['makeup'])} 天"
-    description = (f"{y} 年台灣國定假日 {len(ym['holidays'])} 筆放假紀錄、{desc_runs}{desc_long}；"
-                   f"{y} 年{desc_makeup}。附全年假期表、每個連假的請假攻略（請幾天、連休幾天）、FAQ 與 JSON API。")
+    description = (f"{y} 連假一次看：{desc_runs}{desc_long}。{y} 年（民國 {roc} 年）國定假日 {len(ym['holidays'])} 筆放假紀錄、{desc_makeup}。"
+                   f"附全年假期表、每個連假的請假攻略（請幾天、連休幾天）與 JSON API。")
 
     prev_year = y - 1 if (y - 1) in years else None
     next_year = y + 1 if (y + 1) in years else None
@@ -652,12 +678,18 @@ def render_hub(ym, years, all_loaded, since):
 
     out = [page_head(title, description, canonical, "website", ld, extra_head), site_header(years, y, en_pages.en_path(y))]
     out.append(breadcrumb_html([(n, u.replace(SITE, "")) for n, u in crumbs]))
-    out.append(f"<h1>{y} 台灣國定假日、連假與請假攻略</h1>")
+    out.append(f"<h1>{y} 連假與國定假日：民國 {roc} 年行事曆、請假攻略</h1>")
 
     # ---- 總覽 ----
-    longest_text = (f"最長的是<a href=\"{run_url(y, lg)}\">{esc(lg['name'])}</a>（{time_tag(lg['start'])} 至 {time_tag(lg['end'])}，連續 {lg['length']} 天）"
-                    if lg else "沒有 3 天以上的連假")
-    out.append(f"""<p class="lead">{y} 年台灣的辦公日曆共 {ym['total_days']} 天：放假 {ym['off_days']} 天（含週六、週日）、上班 {ym['work_days']} 天。政府公告的放假紀錄有 {len(ym['holidays'])} 筆（含 {ym['buja_count']} 天補假、{ym['weekend_holiday_count']} 個落在週末的假日），3 天以上的連假共 {len(runs)} 個，{longest_text}。{esc(makeup_sentence(ym, since))}</p>""")
+    if runs:
+        run_items = "、".join(f'<a href="{run_url(y, r)}">{esc(r["name"])}</a> {esc(date_span(r["start"], r["end"]))}（{r["length"]} 天）' for r in runs)
+        lead_runs = (f"{y} 年（民國 {roc} 年）共有 {len(runs)} 個 3 天以上的連假，合計 {sum(r['length'] for r in runs)} 天："
+                     f"{run_items}。最長的是<a href=\"{run_url(y, lg)}\">{esc(lg['name'])}</a>"
+                     f"（{time_tag(lg['start'])} 至 {time_tag(lg['end'])}，連續 {lg['length']} 天）。")
+    else:
+        lead_runs = f"{y} 年（民國 {roc} 年）沒有 3 天以上的連假。"
+    out.append(f"""<p class="lead">{lead_runs}</p>
+<p>{y} 年台灣的辦公日曆共 {ym['total_days']} 天：放假 {ym['off_days']} 天（含週六、週日）、上班 {ym['work_days']} 天。政府公告的放假紀錄有 {len(ym['holidays'])} 筆（含 {ym['buja_count']} 天補假、{ym['weekend_holiday_count']} 個落在週末的假日）。{esc(makeup_sentence(ym, since))}</p>""")
     out.append(f"""<div class="stats">
 <div class="stat"><b>{len(ym['holidays'])}</b>筆放假紀錄</div>
 <div class="stat"><b>{len(runs)}</b>個 3 天以上連假</div>
@@ -1156,11 +1188,74 @@ def render_pages_noscript(years):
     return f'<p>各年度連假頁：{links}｜<a href="/calendar/">訂閱行事曆</a></p>'
 
 
+HOME_FAQ_SOURCE = (
+    "這份假日資料多久更新一次、來源是哪裡？",
+    "資料每月透過 GitHub Actions 自動從中華民國行政院人事行政總處的政府開放資料（data.gov.tw）同步，"
+    "並提供 JSON API 供程式串接，不是人工維護的靜態清單。",
+)
+HOME_FAQ_AGENT = (
+    "可以用程式或 AI agent 直接查詢、計算工作日嗎？",
+    "可以。除了網站與 JSON API，本專案也提供一個 MCP server，讓 AI agent 能直接計算工作日、扣抵補班、規劃最佳請假組合，而不只是查詢單日是否放假。",
+    f'可以。除了網站與 <a href="api.html">JSON API</a>，本專案也提供一個 <a href="{MCP_DOCS}" target="_blank" rel="noopener noreferrer">MCP server</a>，'
+    '讓 AI agent 能直接計算工作日、扣抵補班、規劃最佳請假組合，而不只是查詢單日是否放假。設定方式見上方「<a href="#developers">給開發者與 AI 的入口</a>」。',
+)
+# app.js 會依目前顯示的年份改寫前三題；id 要保留。
+HOME_FAQ_IDS = ("faqHolidays", "faqLongest", "faqMakeup")
+
+
+def home_faq_items(latest_ym, since):
+    """首頁 FAQ（畫面與 FAQPage JSON-LD 共用同一份）：最新年度的假日數、最長連假、補班、連假清單，全部由 data/ 算出。
+    回傳 [(問, 答純文字, 答 HTML 或 None, id 前綴或 None)]。"""
+    items = []
+    for faq, ident in ((faq_total(latest_ym), HOME_FAQ_IDS[0]), (faq_longest(latest_ym), HOME_FAQ_IDS[1]),
+                       (faq_makeup(latest_ym, since), HOME_FAQ_IDS[2]), (faq_runs(latest_ym), None)):
+        if faq:
+            items.append((faq[0], faq[1], None, ident))
+    items.append((HOME_FAQ_SOURCE[0], HOME_FAQ_SOURCE[1], None, None))
+    items.append((HOME_FAQ_AGENT[0], HOME_FAQ_AGENT[1], HOME_FAQ_AGENT[2], None))
+    return items
+
+
+def render_home_faq_html(items):
+    out = []
+    for q, a, a_html, ident in items:
+        sid = f' id="{ident}Q"' if ident else ""
+        pid = f' id="{ident}A"' if ident else ""
+        out.append('<details class="glass-panel faq-item">\n'
+                   f'    <summary{sid} class="font-noto font-bold text-slate-900">{esc(q)}</summary>\n'
+                   f'    <p{pid} class="font-noto text-slate-600">{a_html or esc(a)}</p>\n'
+                   '</details>')
+    return "\n".join(out)
+
+
+def home_title_and_description(latest):
+    title = f"台灣國定假日行事曆・{latest} 連假與請假攻略｜{SITE_NAME}"
+    description = (f"台灣國定假日行事曆：{latest} 連假、補班日、農民曆與請假攻略（怎麼請最划算）一次查。"
+                   f"提供免費 JSON API 與給 AI agent 使用的 MCP server，資料每月自動同步政府開放資料。")
+    return title, description
+
+
 def render_index_html(text, all_years, today):
     years = select_years(all_years, today)
     runs_by_year = {y: find_runs(load_year(y)[0]) for y in years}
     text = replace_marked_block(text, PAGES_BLOCK, render_pages_block(years, runs_by_year))
-    return replace_marked_block(text, PAGES_NOSCRIPT_BLOCK, render_pages_noscript(years))
+    text = replace_marked_block(text, PAGES_NOSCRIPT_BLOCK, render_pages_noscript(years))
+    loaded = {y: load_year(y) for y in all_years}
+    items = home_faq_items(build_year(max(all_years), loaded), no_makeup_since(loaded))
+    text = replace_marked_block(text, HOME_FAQ_BLOCK, json_ld(faq_ld([(q, a) for q, a, _, _ in items])))
+    text = replace_marked_block(text, HOME_FAQ_HTML_BLOCK, render_home_faq_html(items))
+    # <title>、description 與社群分享標題帶最新年度（例如「2027 連假」），年度資料增加時自動跟著換。
+    title, description = home_title_and_description(max(all_years))
+    for pattern, repl in (
+        (r"<title>.*?</title>", f"<title>{esc(title)}</title>"),
+        (r'(<meta name="description"\s+content=")[^"]*(")', rf"\g<1>{esc(description)}\g<2>"),
+        (r'(<meta property="og:title" content=")[^"]*(")', rf"\g<1>{esc(title)}\g<2>"),
+        (r'(<meta property="twitter:title" content=")[^"]*(")', rf"\g<1>{esc(title)}\g<2>"),
+    ):
+        text, n = re.subn(pattern, repl, text, count=1, flags=re.S)
+        if n != 1:
+            raise SystemExit(f"index.html 找不到要更新的標籤：{pattern}")
+    return text
 
 
 # ---------------------------------------------------------------------------
@@ -1170,6 +1265,7 @@ def render_index_html(text, all_years, today):
 def data_lastmod(years, today):
     """data/ 最後一次變動的日期（git 提交日；有未提交的變動時為今天）；取不到時用今天。"""
     paths = [str(DATA_DIR / "years.json")] + [str(DATA_DIR / f"{y}.json") for y in years] + [str(DATA_DIR / str(y)) for y in years]
+    paths += [str(SCRIPTS_DIR / name) for name in PAGE_SCRIPTS]  # 頁面樣板改了，lastmod 也要跟著動
     try:
         dirty = subprocess.run(
             ["git", "status", "--porcelain", "--", *paths],

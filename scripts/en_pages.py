@@ -111,7 +111,7 @@ def alternates(gp, year=None, slug=None):
     en = f"{gp.SITE}{en_path(year, slug)}"
     return (f'    <link rel="alternate" hreflang="zh-TW" href="{zh}">\n'
             f'    <link rel="alternate" hreflang="en" href="{en}">\n'
-            f'    <link rel="alternate" hreflang="x-default" href="{zh if year is None else en}">\n')
+            f'    <link rel="alternate" hreflang="x-default" href="{zh}">\n')
 
 
 def head(gp, title, description, canonical, og_type, ld, year=None, slug=None, extra=""):
