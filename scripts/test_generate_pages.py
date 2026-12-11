@@ -298,5 +298,87 @@ class CalendarPage(unittest.TestCase):
             self.assertNotIn(word, text, word)
 
 
+class SearchIntentCopy(unittest.TestCase):
+    """2027 連假頁、首頁的 title／description／FAQ 帶到搜尋用語，且數字都來自資料。"""
+
+    TODAY = date(2026, 12, 12)
+
+    @classmethod
+    def setUpClass(cls):
+        cls.years = gp.load_years()
+        cls.files = gp.render_site(cls.years, cls.TODAY, lastmod="2026-12-12")
+        cls.loaded = {y: gp.load_year(y) for y in cls.years}
+        cls.ym = gp.build_year(2027, cls.loaded)
+        cls.home = gp.render_index_html((gp.ROOT / "index.html").read_text(encoding="utf-8"), cls.years, cls.TODAY)
+
+    def meta(self, html):
+        return (re.search(r"<title>(.*?)</title>", html).group(1),
+                re.search(r'<meta name="description"\s+content="([^"]*)"', html).group(1))
+
+    def test_hub_title_description_h1_use_search_terms(self):
+        html = self.files["2027/index.html"]
+        title, desc = self.meta(html)
+        self.assertIn("2027 連假", title)
+        self.assertIn("116 年行事曆", title)
+        self.assertIn("2027 連假", desc)
+        self.assertIn("民國 116 年", desc)
+        self.assertIn("<h1>2027 連假", html)
+
+    def test_hub_lead_lists_every_run_from_data(self):
+        html = self.files["2027/index.html"]
+        lead = re.search(r'<p class="lead">(.*?)</p>', html, re.S).group(1)
+        for r in self.ym["runs"]:
+            self.assertIn(r["name"], lead)
+            self.assertIn(gp.date_span(r["start"], r["end"]), lead)
+        self.assertIn(f"共有 {len(self.ym['runs'])} 個", lead)
+
+    def test_faq_counts_come_from_data(self):
+        faqs = dict(gp.hub_faqs(self.ym, gp.no_makeup_since(self.loaded)))
+        runs = self.ym["runs"]
+        a = faqs["2027 年有幾個連假？有哪些？"]
+        self.assertIn(f"共有 {len(runs)} 個", a)
+        self.assertIn(f"合計 {sum(r['length'] for r in runs)} 天", a)
+        longest = self.ym["longest"]
+        self.assertIn(f"共 {longest['length']} 天", faqs["2027 年最長的連假是哪一段？"])
+        self.assertIn(longest["name"], faqs["2027 年最長的連假是哪一段？"])
+
+    def test_home_head_mentions_latest_year(self):
+        title, desc = self.meta(self.home)
+        self.assertIn("2027 連假", title)
+        self.assertIn("2027 連假", desc)
+        self.assertIn(f'<meta property="og:title" content="{title}">', self.home)
+
+    def test_home_has_single_generated_faqpage(self):
+        self.assertEqual(self.home.count('"@type": "FAQPage"'), 1)
+        block = self.home[self.home.index(gp.HOME_FAQ_BLOCK[0]):self.home.index(gp.HOME_FAQ_BLOCK[1])]
+        data = json.loads(re.search(r">\s*(\{.*\})\s*</script>", block, re.S).group(1))
+        names = [q["name"] for q in data["mainEntity"]]
+        self.assertIn("2027 年有幾個連假？有哪些？", names)
+        self.assertIn("2027 年最長的連假是哪一段？", names)
+
+    def test_home_visible_faq_matches_json_ld(self):
+        block = self.home[self.home.index(gp.HOME_FAQ_BLOCK[0]):self.home.index(gp.HOME_FAQ_BLOCK[1])]
+        data = json.loads(re.search(r">\s*(\{.*\})\s*</script>", block, re.S).group(1))
+        visible = self.home[self.home.index(gp.HOME_FAQ_HTML_BLOCK[0]):self.home.index(gp.HOME_FAQ_HTML_BLOCK[1])]
+        for q in data["mainEntity"]:
+            self.assertIn(f">{q['name']}</summary>", visible)
+        for ident in gp.HOME_FAQ_IDS:  # app.js 依 id 改寫前三題
+            self.assertIn(f'id="{ident}Q"', visible)
+            self.assertIn(f'id="{ident}A"', visible)
+
+    def test_x_default_points_to_zh_everywhere(self):
+        for path, html in self.files.items():
+            if not path.endswith("index.html") or path in ("calendar/index.html",):
+                continue
+            m = re.search(r'hreflang="x-default" href="([^"]*)"', html)
+            if not m:
+                continue
+            self.assertNotIn("/en/", m.group(1), path)
+
+    def test_sitemap_lastmod_follows_page_scripts(self):
+        self.assertIn("generate_pages.py", gp.PAGE_SCRIPTS)
+        self.assertTrue(all((gp.SCRIPTS_DIR / n).exists() for n in gp.PAGE_SCRIPTS))
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
