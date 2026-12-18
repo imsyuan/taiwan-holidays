@@ -380,5 +380,99 @@ class SearchIntentCopy(unittest.TestCase):
         self.assertTrue(all((gp.SCRIPTS_DIR / n).exists() for n in gp.PAGE_SCRIPTS))
 
 
+class LunarNewYearAnswer(unittest.TestCase):
+    """2027 年度頁、年曆一頁圖（中英文）頂部有春節連假答案、FAQ 併進單一 FAQPage，且數字來自資料。"""
+
+    TODAY = date(2026, 12, 18)
+    PAGES = ("2027/index.html", "2027/calendar/index.html", "en/2027/index.html", "en/2027/calendar/index.html")
+
+    @classmethod
+    def setUpClass(cls):
+        cls.years = gp.load_years()
+        cls.files = gp.render_site(cls.years, cls.TODAY, lastmod="2026-12-18")
+        cls.loaded = {y: gp.load_year(y) for y in cls.years}
+        cls.ym = gp.build_year(2027, cls.loaded)
+        cls.lny_run = gp.lny_info(cls.ym)["run"]
+
+    def faqpages(self, html):
+        blocks = [json.loads(b) for b in re.findall(r'<script type="application/ld\+json">\n(.*?)\n</script>', html, re.S)]
+        return [b for b in blocks if b["@type"] == "FAQPage"]
+
+    def test_lunar_new_year_facts_match_official_calendar(self):
+        # 人事行政總處 116 年辦公日曆：春節連假 2/4（四）–2/10（三），共 7 天，初一 2/6，沒有補班日
+        self.assertEqual((self.lny_run["start"].isoformat(), self.lny_run["end"].isoformat(), self.lny_run["length"]),
+                         ("2027-02-04", "2027-02-10", 7))
+        self.assertEqual(gp.lny_info(self.ym)["day1"].isoformat(), "2027-02-06")
+        self.assertEqual(self.ym["makeup"], [])
+
+    def test_each_page_has_answer_and_exactly_one_faqpage(self):
+        for path in self.PAGES:
+            html = self.files[path]
+            self.assertEqual(html.count('id="lunar-new-year"'), 1, path)
+            self.assertEqual(len(self.faqpages(html)), 1, path)
+            self.assertEqual(html.count('"@type": "FAQPage"'), 1, path)
+
+    def test_answer_comes_before_poster_or_lists(self):
+        for path in ("2027/index.html", "2027/calendar/index.html"):
+            html = self.files[path]
+            self.assertLess(html.index('id="lunar-new-year"'), html.index("</h1>") + 1200, path)
+            self.assertIn("春節連假放幾天", html)
+            self.assertIn("2/4–2/10", html)
+
+    def test_title_keeps_ranking_terms_first(self):
+        title = re.search(r"<title>(.*?)</title>", self.files["2027/index.html"]).group(1)
+        self.assertTrue(title.startswith("2027 連假・國定假日・116 年行事曆"))
+        self.assertIn("春節連假", title)
+        desc = re.search(r'<meta name="description"\s+content="([^"]*)"', self.files["2027/index.html"]).group(1)
+        self.assertIn("過年放幾天", desc)
+        poster_title = re.search(r"<title>(.*?)</title>", self.files["2027/calendar/index.html"]).group(1)
+        self.assertTrue(poster_title.startswith("2027 年行事曆（民國 116 年）國定假日"))
+        self.assertIn("春節連假", poster_title)
+
+    def test_lunar_new_year_faqs_present_in_each_language(self):
+        zh = [q["name"] for q in self.faqpages(self.files["2027/calendar/index.html"])[0]["mainEntity"]]
+        self.assertTrue(any("春節連假放幾天" in q for q in zh))
+        self.assertTrue(any("補班" in q and "春節" in q for q in zh))
+        self.assertTrue(any("請假最划算" in q for q in zh))
+        self.assertTrue(any("二二八" in q and "清明" in q for q in zh))
+        en = [q["name"] for q in self.faqpages(self.files["en/2027/index.html"])[0]["mainEntity"]]
+        self.assertTrue(any("How many days off is Lunar New Year 2027" in q for q in en))
+        self.assertTrue(any("make-up workday" in q for q in en))
+        self.assertTrue(any("Peace Memorial Day (228)" in q for q in en))
+
+    def test_cross_links_zh_en_and_home(self):
+        self.assertIn('href="/en/2027/#lunar-new-year"', self.files["2027/index.html"])
+        self.assertIn('href="/en/2027/#lunar-new-year"', self.files["2027/calendar/index.html"])
+        self.assertIn('href="/2027/#lunar-new-year"', self.files["en/2027/index.html"])
+        self.assertIn('href="/2027/#lunar-new-year"', self.files["en/2027/calendar/index.html"])
+        for path in ("2027/index.html", "2027/calendar/index.html"):
+            answer = re.search(r'<section class="card answer".*?</section>', self.files[path], re.S).group(0)
+            self.assertIn('href="/">回首頁', answer, path)
+
+    def test_year_without_lunar_new_year_is_unchanged(self):
+        ym = dict(self.ym, runs=[r for r in self.ym["runs"] if not r["slug"].startswith("lunar-new-year")])
+        self.assertEqual(gp.render_lny_answer(ym, "/en/2027/"), "")
+        self.assertEqual(gp.lny_faqs(ym), [])
+
+    def test_years_before_2027_keep_original_pages(self):
+        # 2026 春節已過：年度頁與年曆頁（中英）不加春節答案、不改 title，FAQ 維持原本單題
+        for path in ("2026/index.html", "2026/calendar/index.html", "en/2026/index.html", "en/2026/calendar/index.html"):
+            html = self.files[path]
+            self.assertNotIn('id="lunar-new-year"', html, path)
+            self.assertNotIn("answer-lead", html, path)
+            self.assertNotIn(".answer", html, path)
+            title = re.search(r"<title>(.*?)</title>", html).group(1)
+            self.assertNotIn("春節連假 2/14", title, path)
+            self.assertNotIn("Lunar New Year Feb", title, path)
+            self.assertEqual(len(self.faqpages(html)), 1, path)
+        names = [q["name"] for q in self.faqpages(self.files["2026/index.html"])[0]["mainEntity"]]
+        self.assertIn("2026 年春節連假是哪幾天？", names)
+        self.assertEqual(len(names), 8)
+        self.assertEqual(gp.lny_info(gp.build_year(2026, self.loaded)), None)
+
+    def test_sitemap_lastmod_updated(self):
+        self.assertIn("<lastmod>2026-12-18</lastmod>", self.files["sitemap.xml"])
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

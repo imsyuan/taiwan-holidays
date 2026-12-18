@@ -591,18 +591,153 @@ def faq_makeup(ym, since):
     return (f"{ym['year']} 年有補班日嗎？", makeup_sentence(ym, since))
 
 
+def run_makeup_text(ym, run):
+    """連假前後兩週內有沒有補班日（連假頁 FAQ 與春節答案區塊共用）。"""
+    y = ym["year"]
+    near = [d for d in ym["makeup_dates"] if run["start"] - timedelta(days=14) <= d <= run["end"] + timedelta(days=14)]
+    if near:
+        return f"要。{run['name']}前後兩週內有補班日：{join_dates(near)}，當天要上班。"
+    if not ym["makeup"]:
+        return f"不用。{y} 年整年都沒有補班日，{run['name']}前後照常週休，不需要補上班。"
+    return f"{run['name']}前後兩週內沒有補班日；{y} 年的補班日是 {join_dates(ym['makeup_dates'])}。"
+
+
+# 春節答案區塊、FAQ 與 title／description 的春節句型只用在這個年度（含）以後；
+# 更早的年度春節已過，維持原本的頁面。
+LNY_ANSWER_FROM_YEAR = 2027
+
+ANSWER_STYLE = """    <style>
+        section.card.answer { border-left: 4px solid var(--primary); }
+        section.card.answer h2 { margin-top: 0; }
+        .answer-lead { font-size: 1.05rem; color: var(--text-2); }
+        section.card.answer ul ul { margin: 0.25rem 0 0; }
+    </style>
+"""
+
+
+def lny_info(ym):
+    """春節連假的事實（全部取自資料）；年度早於 LNY_ANSWER_FROM_YEAR 或該年沒有春節連假時回傳 None。"""
+    if ym["year"] < LNY_ANSWER_FROM_YEAR:
+        return None
+    run = next((r for r in ym["runs"] if r["slug"].startswith("lunar-new-year")), None)
+    if not run:
+        return None
+    eve = next((parse_compact(e["date"]) for e in run["entries"] if e["description"] == "農曆除夕"), None)
+    day1 = next((parse_compact(e["date"]) for e in ym["calendar"]
+                 if (e.get("lunar") or {}).get("date") == "正月初一"), None)
+    buja = [parse_compact(e["date"]) for e in run["entries"] if e["description"] == "補假"]
+    nearby = {}
+    for key, prefix in (("peace", "peace-memorial-day"), ("tomb", "tomb-sweeping")):
+        nearby[key] = next((r for r in ym["runs"] if r["slug"].startswith(prefix)), None)
+    return {"run": run, "eve": eve, "day1": day1, "buja": buja, "nearby": nearby}
+
+
+def lny_plan_sentences(run):
+    """最省假、連休最久、前後都請（有的才列）的請假句子。"""
+    out = []
+    if run["plans"]:
+        out.append(("最省假", run["plans"][0]))
+    if len(run["plans"]) > 1:
+        out.append(("再多請一點", run["plans"][1]))
+    if run.get("combo"):
+        out.append(("前後都請", run["combo"]))
+    return out
+
+
+def lny_nearby_text(ym, info):
+    """228、清明連假的日期與最佳請法（沒有的就略過）；兩個都沒有時回傳 None。"""
+    y = ym["year"]
+    parts = []
+    for key in ("peace", "tomb"):
+        r = info["nearby"][key]
+        if not r:
+            continue
+        t = (f"{r['name']}是 {long_date(r['start'])} 至 {long_date(r['end'])}，共 {r['length']} 天，"
+             f"包含{'、'.join(r['holiday_names'])}")
+        if r["plans"]:
+            t += f"；{plan_sentence(r['plans'][0])}"
+        parts.append(t)
+    return "。".join(parts) + "。" if parts else None
+
+
+def lny_faqs(ym):
+    """春節連假的 4 題 FAQ（放幾天、補班、請假、228／清明）。沒有春節連假時為空。"""
+    info = lny_info(ym)
+    if not info:
+        return []
+    y, run = ym["year"], info["run"]
+    names = "、".join(run["holiday_names"])
+    a = (f"{y} 年春節連假（過年）放 {run['length']} 天：從 {long_date(run['start'])} 放到 {long_date(run['end'])}，"
+         f"包含{names}" + (f"與 {run['weekend_days']} 天週末" if run["weekend_days"] else "") + "。")
+    if info["eve"] and info["day1"]:
+        a += f"農曆除夕是 {long_date(info['eve'])}，大年初一是 {long_date(info['day1'])}。"
+    if info["buja"]:
+        a += f"春節假日遇到週末，政府在 {join_dates(info['buja'])} 補假。"
+    a += "以上是政府行政機關辦公日曆；民間企業依勞動基準法與公司規定，放假天數以雇主公告為準。"
+    faqs = [(f"{y} 年春節連假放幾天？過年是哪幾天放假？", a)]
+    faqs.append((f"{y} 年春節連假前後要補班嗎？", run_makeup_text(ym, run)))
+    plans = lny_plan_sentences(run)
+    if plans:
+        a = "；".join(f"{label}：{plan_sentence(p)}" for label, p in plans) + "。"
+        faqs.append((f"{y} 年春節怎麼請假最划算？", a))
+    near = lny_nearby_text(ym, info)
+    if near:
+        label = "、".join(info["nearby"][k]["label"] for k in ("peace", "tomb") if info["nearby"][k])
+        faqs.append((f"{y} 年二二八與清明連假是哪幾天？" if info["nearby"]["peace"] and info["nearby"]["tomb"]
+                     else f"{y} 年{label}連假是哪幾天？", near))
+    return faqs
+
+
+def render_lny_answer(ym, en_href):
+    """年度頁頂部的春節連假直接答案；沒有春節連假時回傳空字串。"""
+    info = lny_info(ym)
+    if not info:
+        return ""
+    y, run = ym["year"], info["run"]
+    span = date_span(run["start"], run["end"])
+    first = (f"{y} 年春節連假（過年）連放 <b>{run['length']} 天</b>，從 {time_tag(run['start'])} 放到 {time_tag(run['end'])}，"
+             f"包含{esc('、'.join(run['holiday_names']))}"
+             + (f"與 {run['weekend_days']} 天週末" if run["weekend_days"] else "") + "。")
+    if info["eve"] and info["day1"]:
+        first += f"農曆除夕是 {time_tag(info['eve'])}，大年初一是 {time_tag(info['day1'])}。"
+    items = []
+    if info["buja"]:
+        items.append(f"<li><b>補假：</b>春節假日遇到週末，政府在 {'、'.join(time_tag(d) for d in info['buja'])} 補放，這些都是正式放假日。</li>")
+    items.append(f"<li><b>補班：</b>{esc(run_makeup_text(ym, run))}</li>")
+    plans = lny_plan_sentences(run)
+    if plans:
+        lis = "".join(f"<li>{esc(label)}：{esc(plan_sentence(p))}</li>" for label, p in plans)
+        items.append(f"<li><b>要請幾天假才能連休更久：</b><ul>{lis}</ul></li>")
+    near = lny_nearby_text(ym, info)
+    if near:
+        items.append(f"<li><b>228、清明連假：</b>{esc(near)}</li>")
+    return f"""<section class="card answer" id="lunar-new-year" aria-labelledby="lny-h">
+<h2 id="lny-h">{y} 春節連假放幾天？{run['length']} 天，{esc(span)}</h2>
+<p class="answer-lead">{first}</p>
+<ul>
+{chr(10).join(items)}
+</ul>
+<p class="note">以上是政府行政機關辦公日曆（行政院人事行政總處）；民間企業依勞動基準法與公司規定，放假天數以雇主公告為準。
+<a href="{run_url(y, run)}">{y} 春節連假完整請假攻略與逐日表</a>・<a href="{en_href}" hreflang="en">Lunar New Year {y} (English)</a>・<a href="/">回首頁互動行事曆</a></p>
+</section>"""
+
+
 def hub_faqs(ym, since):
     y = ym["year"]
     runs = ym["runs"]
     faqs = [f for f in (faq_runs(ym), faq_longest(ym)) if f]
     faqs.append(faq_total(ym))
-    lny = next((r for r in runs if r["slug"].startswith("lunar-new-year")), None)
-    if lny:
-        faqs.append((
-            f"{y} 年春節連假是哪幾天？",
-            f"{y} 年春節連假從 {long_date(lny['start'])} 放到 {long_date(lny['end'])}，連續 {lny['length']} 天，"
-            f"包含{'、'.join(lny['holiday_names'])}" + (f"與 {lny['weekend_days']} 天週末" if lny["weekend_days"] else "") + "。",
-        ))
+    new_lny = lny_faqs(ym)
+    if new_lny:
+        faqs.extend(new_lny)
+    else:  # 早於 LNY_ANSWER_FROM_YEAR 的年度維持原本的單題春節 FAQ
+        lny = next((r for r in runs if r["slug"].startswith("lunar-new-year")), None)
+        if lny:
+            faqs.append((
+                f"{y} 年春節連假是哪幾天？",
+                f"{y} 年春節連假從 {long_date(lny['start'])} 放到 {long_date(lny['end'])}，連續 {lny['length']} 天，"
+                f"包含{'、'.join(lny['holiday_names'])}" + (f"與 {lny['weekend_days']} 天週末" if lny["weekend_days"] else "") + "。",
+            ))
     faqs.append(faq_makeup(ym, since))
     if ym["plans"]:
         best = ym["plans"][0]
@@ -629,7 +764,7 @@ def hub_faqs(ym, since):
         f"{CDN}/{y}/makeup-workdays.json（補班日）、{CDN}/{y}.json（全年逐日）；"
         f"AI agent 可透過 MCP server {MCP_ENDPOINT} 計算工作日與請假方案。",
     ))
-    return faqs[:8]
+    return faqs[:8 if not new_lny else 12]
 
 
 def render_hub(ym, years, all_loaded, since):
@@ -638,12 +773,23 @@ def render_hub(ym, years, all_loaded, since):
     lg = ym["longest"]
     canonical = f"{SITE}/{y}/"
     roc = poster.roc_year(y)
-    title = f"{y} 連假・國定假日・{roc} 年行事曆與請假攻略｜{SITE_NAME}"
+    lny = lny_info(ym)
     desc_runs = f"{len(runs)} 個 3 天以上連假" if runs else "沒有 3 天以上的連假"
     desc_long = f"，最長是{lg['name']} {date_span(lg['start'], lg['end'])} 共 {lg['length']} 天" if lg else ""
     desc_makeup = "沒有補班日" if not ym["makeup"] else f"補班 {len(ym['makeup'])} 天"
-    description = (f"{y} 連假一次看：{desc_runs}{desc_long}。{y} 年（民國 {roc} 年）國定假日 {len(ym['holidays'])} 筆放假紀錄、{desc_makeup}。"
-                   f"附全年假期表、每個連假的請假攻略（請幾天、連休幾天）與 JSON API。")
+    if lny:
+        lny_run = lny["run"]
+        lny_span = date_span(lny_run["start"], lny_run["end"])
+        lny_makeup = "春節前後不用補班；" if not any(
+            lny_run["start"] - timedelta(days=14) <= d <= lny_run["end"] + timedelta(days=14) for d in ym["makeup_dates"]) else ""
+        title = f"{y} 連假・國定假日・{roc} 年行事曆｜{y} 春節連假 {lny_span} 放 {lny_run['length']} 天｜{SITE_NAME}"
+        description = (f"{y} 連假一次看：{y} 春節連假（過年放幾天）{lny_span} 共 {lny_run['length']} 天，{lny_makeup}"
+                       f"全年 {desc_runs}。{y} 年（民國 {roc} 年）國定假日 {len(ym['holidays'])} 筆放假紀錄、{desc_makeup}。"
+                       f"附全年假期表、請假攻略與 JSON API。")
+    else:
+        title = f"{y} 連假・國定假日・{roc} 年行事曆與請假攻略｜{SITE_NAME}"
+        description = (f"{y} 連假一次看：{desc_runs}{desc_long}。{y} 年（民國 {roc} 年）國定假日 {len(ym['holidays'])} 筆放假紀錄、{desc_makeup}。"
+                       f"附全年假期表、每個連假的請假攻略（請幾天、連休幾天）與 JSON API。")
 
     prev_year = y - 1 if (y - 1) in years else None
     next_year = y + 1 if (y + 1) in years else None
@@ -674,11 +820,15 @@ def render_hub(ym, years, all_loaded, since):
     }
     ld = "\n".join([json_ld(breadcrumb_ld(crumbs)), json_ld(faq_ld(faqs)), json_ld(dataset)])
     extra_head = (en_pages.alternates(sys.modules[__name__], y)
-                  + f'    <link rel="alternate" type="application/json" href="/data/{y}/holidays.json" title="{y} 國定假日 JSON">\n')
+                  + f'    <link rel="alternate" type="application/json" href="/data/{y}/holidays.json" title="{y} 國定假日 JSON">\n'
+                  + (ANSWER_STYLE if lny else ""))
 
     out = [page_head(title, description, canonical, "website", ld, extra_head), site_header(years, y, en_pages.en_path(y))]
     out.append(breadcrumb_html([(n, u.replace(SITE, "")) for n, u in crumbs]))
     out.append(f"<h1>{y} 連假與國定假日：民國 {roc} 年行事曆、請假攻略</h1>")
+    lny_block = render_lny_answer(ym, en_pages.en_path(y) + "#lunar-new-year")
+    if lny_block:
+        out.append(lny_block)
 
     # ---- 總覽 ----
     if runs:
@@ -894,14 +1044,7 @@ def run_faqs(ym, run, idx):
         if best_long is not best_eff:
             a += f"想休最久：{plan_sentence(best_long)}。"
         faqs.append((f"{y} 年{run['name']}要請幾天假才能連休最久？", a))
-    near = [d for d in ym["makeup_dates"] if run["start"] - timedelta(days=14) <= d <= run["end"] + timedelta(days=14)]
-    if near:
-        a = f"要。{run['name']}前後兩週內有補班日：{join_dates(near)}，當天要上班。"
-    elif not ym["makeup"]:
-        a = f"不用。{y} 年整年都沒有補班日，{run['name']}前後照常週休，不需要補上班。"
-    else:
-        a = f"{run['name']}前後兩週內沒有補班日；{y} 年的補班日是 {join_dates(ym['makeup_dates'])}。"
-    faqs.append((f"{y} 年{run['name']}前後需要補班嗎？", a))
+    faqs.append((f"{y} 年{run['name']}前後需要補班嗎？", run_makeup_text(ym, run)))
     if run["buja_days"]:
         faqs.append((
             f"{y} 年{run['name']}為什麼有補假？",
@@ -1339,8 +1482,9 @@ def render_site(all_years, today, lastmod=None):
 
     files = {}
     sitemap = [(f"{SITE}/", lastmod, "weekly", "1.0"), (f"{SITE}{API_PATH}", lastmod, "monthly", "0.8")]
+    yms = {}
     for y in years:
-        ym = build_year(y, loaded)
+        ym = yms[y] = build_year(y, loaded)
         files[f"{y}/index.html"] = render_hub(ym, years, loaded, since)
         sitemap.append((f"{SITE}/{y}/", lastmod, "monthly", "0.9"))
         for idx, run in enumerate(ym["runs"]):
@@ -1350,7 +1494,7 @@ def render_site(all_years, today, lastmod=None):
         calendar, holidays, _ = loaded[y]
         for lang in ("zh", "en"):
             files[poster.poster_path(y, lang).strip("/") + "/index.html"] = poster.render_poster_page(
-                sys.modules[__name__], y, calendar, holidays, years, lang)
+                sys.modules[__name__], y, calendar, holidays, years, lang, ym=yms[y], since=since)
             sitemap.append((f"{SITE}{poster.poster_path(y, lang)}", lastmod, "monthly", "0.7"))
     files["calendar/index.html"] = render_calendar_page(years, all_years)
     sitemap.append((f"{SITE}/calendar/", lastmod, "monthly", "0.6"))
