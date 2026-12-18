@@ -363,8 +363,8 @@ def faq_block(esc, faqs, zh):
     return "\n".join(parts)
 
 
-def render_poster_page(gp, year, calendar, holidays, years, lang):
-    """gp：generate_pages 模組（提供 SITE、page_head 等）。"""
+def render_poster_page(gp, year, calendar, holidays, years, lang, ym=None, since=None):
+    """gp：generate_pages 模組（提供 SITE、page_head 等）。ym：該年的年度模型（有春節連假時，頁頂加春節答案與 FAQ）。"""
     esc = gp.esc
     zh = lang == "zh"
     canonical = f"{gp.SITE}{poster_path(year, lang)}"
@@ -380,10 +380,19 @@ def render_poster_page(gp, year, calendar, holidays, years, lang):
             seen.add(key)
             holiday_names.append(h)
 
+    lny = gp.lny_info(ym) if ym else None
     if zh:
-        title = f"{year} 年行事曆（民國 {roc_year(year)} 年）連假・國定假日 A4 一頁圖，下載 PNG／PDF｜{gp.SITE_NAME}"
-        description = (f"{year} 年（民國 {roc_year(year)} 年）台灣行事曆一頁圖：12 個月一張 A4，標示 {year} 連假、國定假日、補假、補班日與週末，"
-                       f"含農曆與節氣。免費下載高解析 PNG 或列印成 PDF。")
+        if lny:
+            lr = lny["run"]
+            lny_span = gp.date_span(lr["start"], lr["end"])
+            title = (f"{year} 年行事曆（民國 {roc_year(year)} 年）國定假日・春節連假 {lny_span} 放 {lr['length']} 天，"
+                     f"A4 一頁圖下載 PNG／PDF｜{gp.SITE_NAME}")
+            description = (f"{year} 年（民國 {roc_year(year)} 年）台灣行事曆一頁圖：{year} 春節連假（過年放幾天）{lny_span} 共 {lr['length']} 天，"
+                           f"12 個月一張 A4，標示連假、國定假日、補假、補班日與週末，含農曆與節氣。免費下載高解析 PNG 或列印成 PDF。")
+        else:
+            title = f"{year} 年行事曆（民國 {roc_year(year)} 年）連假・國定假日 A4 一頁圖，下載 PNG／PDF｜{gp.SITE_NAME}"
+            description = (f"{year} 年（民國 {roc_year(year)} 年）台灣行事曆一頁圖：12 個月一張 A4，標示 {year} 連假、國定假日、補假、補班日與週末，"
+                           f"含農曆與節氣。免費下載高解析 PNG 或列印成 PDF。")
         h1 = f"{year} 年行事曆（民國 {roc_year(year)} 年）"
         lead = (f"把 {year} 年全年 12 個月放在一張 A4 直式圖上：週末與國定假日上色、補班日加藍框，並標示農曆與節氣。"
                 f"可以直接預覽，也能下載 PNG 或存成 PDF 列印。資料與政府辦公日曆表同步。")
@@ -399,9 +408,17 @@ def render_poster_page(gp, year, calendar, holidays, years, lang):
         api_note = (f'資料來自政府資料開放平台，可用 <a href="/api.html">JSON API</a> 取得；'
                     f'<a href="{gp.SITE}/calendar/">訂閱行事曆（.ics）</a>可自動同步到手機日曆。')
     else:
-        title = f"Taiwan Public Holidays {year} Calendar – A4 One-Page, PNG & PDF Download｜{gp.SITE_NAME}"
-        description = (f"Taiwan {year} calendar on a single A4 page: all 12 months with public holidays, days off and make-up "
-                       f"workdays marked. Free high-resolution PNG download or print to PDF.")
+        if lny:
+            lr = lny["run"]
+            en_span = gp.en_pages.span(lr["start"], lr["end"])
+            title = (f"Taiwan Public Holidays {year} Calendar – Lunar New Year {en_span} ({lr['length']} Days Off), "
+                     f"A4 One-Page PNG & PDF｜{gp.SITE_NAME}")
+            description = (f"Taiwan {year} calendar on a single A4 page. Lunar New Year {year} is {lr['length']} days off ({en_span}). "
+                           f"All 12 months with public holidays, days off and make-up workdays marked. Free PNG download or print to PDF.")
+        else:
+            title = f"Taiwan Public Holidays {year} Calendar – A4 One-Page, PNG & PDF Download｜{gp.SITE_NAME}"
+            description = (f"Taiwan {year} calendar on a single A4 page: all 12 months with public holidays, days off and make-up "
+                           f"workdays marked. Free high-resolution PNG download or print to PDF.")
         h1 = f"Taiwan Public Holidays Calendar {year}"
         lead = (f"All 12 months of {year} on one A4 portrait page. Weekends and Taiwan's public holidays are shaded, and "
                 f"make-up workdays (when a weekend day becomes a working day) are outlined in blue. Preview it here, "
@@ -441,6 +458,8 @@ def render_poster_page(gp, year, calendar, holidays, years, lang):
             ("Where does the holiday data come from?",
              "It comes from the Government Office Calendar published by the DGPA, Executive Yuan, via data.gov.tw (dataset 14718), synced monthly. Official announcements always prevail."),
         ]
+    if ym:  # 春節連假的 FAQ 併進同一個 FAQPage（沒有春節連假時為空）
+        faqs = faqs + (gp.lny_faqs(ym) if zh else gp.en_pages.lny_faqs(gp, ym))
     webpage = {
         "@context": "https://schema.org",
         "@type": "WebPage",
@@ -456,7 +475,7 @@ def render_poster_page(gp, year, calendar, holidays, years, lang):
     alt = (f'    <link rel="alternate" hreflang="zh-TW" href="{zh_url}">\n'
            f'    <link rel="alternate" hreflang="en" href="{en_url}">\n'
            f'    <link rel="alternate" hreflang="x-default" href="{zh_url}">\n')
-    head = gp.page_head(title, description, canonical, "article", ld, extra_head=alt + PAGE_CSS + "\n",
+    head = gp.page_head(title, description, canonical, "article", ld, extra_head=alt + PAGE_CSS + "\n" + (gp.ANSWER_STYLE if lny else ""),
                         lang="zh-TW" if zh else "en", locale="zh_TW" if zh else "en_US")
 
     def nav_link(href, text, current=False, hl=None):
@@ -499,9 +518,13 @@ def render_poster_page(gp, year, calendar, holidays, years, lang):
 </html>
 """
 
+    lny_answer = ""
+    if ym and lny:
+        lny_answer = "    " + (gp.render_lny_answer(ym, gp.en_pages.en_path(year) + "#lunar-new-year") if zh
+                               else gp.en_pages.render_lny_answer(gp, ym, f"/{year}/#lunar-new-year")) + "\n"
     body = f"""    {gp.breadcrumb_html(crumbs)}
     <h1>{esc(h1)}</h1>
-    <p class="lead">{esc(lead)}</p>
+{lny_answer}    <p class="lead">{esc(lead)}</p>
     <div class="poster-tools">
         <button type="button" id="dl-png" class="poster-btn primary" data-filename="{dl_name}">{esc(btn_png)}</button>
         <button type="button" id="print-pdf" class="poster-btn">{esc(btn_pdf)}</button>
