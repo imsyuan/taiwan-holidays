@@ -460,6 +460,9 @@ def render_poster_page(gp, year, calendar, holidays, years, lang, ym=None, since
         ]
     if ym:  # 春節連假的 FAQ 併進同一個 FAQPage（沒有春節連假時為空）
         faqs = faqs + (gp.lny_faqs(ym) if zh else gp.en_pages.lny_faqs(gp, ym))
+    leave = gp.leave_guide(ym) if (zh and ym) else None  # 全年請假攻略：只有中文頁、LEAVE_GUIDE_FROM_YEAR 年起
+    if leave:
+        faqs = faqs + leave["faqs"]
     webpage = {
         "@context": "https://schema.org",
         "@type": "WebPage",
@@ -475,7 +478,7 @@ def render_poster_page(gp, year, calendar, holidays, years, lang, ym=None, since
     alt = (f'    <link rel="alternate" hreflang="zh-TW" href="{zh_url}">\n'
            f'    <link rel="alternate" hreflang="en" href="{en_url}">\n'
            f'    <link rel="alternate" hreflang="x-default" href="{zh_url}">\n')
-    head = gp.page_head(title, description, canonical, "article", ld, extra_head=alt + PAGE_CSS + "\n" + (gp.ANSWER_STYLE if lny else ""),
+    head = gp.page_head(title, description, canonical, "article", ld, extra_head=alt + PAGE_CSS + "\n" + (gp.ANSWER_STYLE if lny else "") + (gp.LEAVE_STYLE if leave else ""),
                         lang="zh-TW" if zh else "en", locale="zh_TW" if zh else "en_US")
 
     def nav_link(href, text, current=False, hl=None):
@@ -534,7 +537,7 @@ def render_poster_page(gp, year, calendar, holidays, years, lang, ym=None, since
     <figure class="poster-fig">
 {render_poster_svg(esc, year, calendar, lang)}
     </figure>
-    <section class="poster-after card" aria-labelledby="hol-h">
+{leave["html"] + chr(10) if leave else ""}    <section class="poster-after card" aria-labelledby="hol-h">
         <h2 id="hol-h">{esc(list_h)}</h2>
         <ul class="poster-list">{items}</ul>
         <p class="note">{api_note}</p>

@@ -21,6 +21,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 DATA_DIR = ROOT / "data"
+# 與 generate_pages.py 的 LEAVE_GUIDE_FROM_YEAR 相同：這個年度（含）以後的年曆頁才有全年請假攻略
+LEAVE_GUIDE_FROM_YEAR = 2027
 
 
 def parse_date(compact):
@@ -114,6 +116,12 @@ def render_short(years, facts):
         f"- {y} 年補班日：{makeup_text(latest)}。",
         f"- {y} 年最長連假（連續放假含週末，依資料推算）：{run_text(latest)}。",
         f"- 行事曆訂閱（.ics，含國定假日與補班日，涵蓋 {years[0]}–{years[-1]} 年）：https://tw-holidays.gooliya.com/calendar/tw-holidays.ics ；說明頁 https://tw-holidays.gooliya.com/calendar/ 。",
+    ]
+    if y >= LEAVE_GUIDE_FROM_YEAR:
+        lines.append(
+            f"- {y} 年曆一頁圖與全年連假請假攻略（春節、228、清明、端午、中秋、國慶等：請哪幾天、連休幾天、從哪天到哪天）：https://tw-holidays.gooliya.com/{y}/calendar/ 。"
+        )
+    lines += [
         "- 以上數字由 `scripts/generate_llms.py` 從 `data/` 產生；要最新、可驗證的數字請直接讀 JSON 或呼叫 MCP，不要沿用本段文字。",
     ]
     return "\n".join(lines)

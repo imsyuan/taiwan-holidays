@@ -474,5 +474,119 @@ class LunarNewYearAnswer(unittest.TestCase):
         self.assertIn("<lastmod>2026-12-18</lastmod>", self.files["sitemap.xml"])
 
 
+class LeaveGuide(unittest.TestCase):
+    """2027 中文年曆頁的「連假請假攻略」：數字來自資料與引擎，只出現在中文 2027 年曆頁。"""
+
+    TODAY = date(2026, 12, 20)
+    PAGE = "2027/calendar/index.html"
+
+    @classmethod
+    def setUpClass(cls):
+        cls.years = gp.load_years()
+        cls.files = gp.render_site(cls.years, cls.TODAY, lastmod="2026-12-20")
+        cls.loaded = {y: gp.load_year(y) for y in cls.years}
+        cls.ym = gp.build_year(2027, cls.loaded)
+        cls.rows = gp.leave_guide_rows(cls.ym)
+
+    def row(self, name):
+        for r in self.rows:
+            if any(h["name"] == name for h in r["holidays"]):
+                return r
+        self.fail(f"沒有 {name} 這一列")
+
+    def spans(self, name):
+        return [(len(p["leaveDates"]) and p["leaveDates"], p["totalDaysOff"], p["offRange"]["start"], p["offRange"]["end"])
+                for p in self.row(name)["plans"]]
+
+    def test_hand_calculated_cases(self):
+        # 端午 6/9（三）：請 6/10、6/11 → 6/9–6/13 共 5 天（另一種：請 6/7、6/8 → 6/5–6/9，同為 5 天）
+        self.assertIn((["2027-06-10", "2027-06-11"], 5, "2027-06-09", "2027-06-13"), self.spans("端午節"))
+        self.assertIn((["2027-06-07", "2027-06-08"], 5, "2027-06-05", "2027-06-09"), self.spans("端午節"))
+        # 中秋 9/15（三）：請 9/16、9/17 → 9/15–9/19 共 5 天
+        self.assertIn((["2027-09-16", "2027-09-17"], 5, "2027-09-15", "2027-09-19"), self.spans("中秋節"))
+        # 國慶 10/9–10/11：請 10/12–10/15 → 10/9–10/17 共 9 天
+        self.assertEqual(self.spans("國慶"), [(["2027-10-12", "2027-10-13", "2027-10-14", "2027-10-15"], 9, "2027-10-09", "2027-10-17")])
+
+    def test_required_holidays_listed_in_date_order(self):
+        names = [h["name"] for r in self.rows for h in r["holidays"]]
+        for need in ("春節", "228 和平紀念日", "清明（含兒童節）", "端午節", "中秋節", "國慶", "勞動節", "光復節", "行憲紀念日", "年底補假", "元旦"):
+            self.assertIn(need, names)
+        starts = [r["holidays"][0]["start"] for r in self.rows]
+        self.assertEqual(starts, sorted(starts))
+
+    def test_new_year_uses_2026_data_and_year_end_uses_only_weekend(self):
+        self.assertEqual(self.spans("元旦"), [(["2026-12-28", "2026-12-29", "2026-12-30", "2026-12-31"], 10, "2026-12-25", "2027-01-03")])
+        end_row = self.row("年底補假")
+        h = next(h for h in end_row["holidays"] if h["name"] == "年底補假")
+        # 只補上 2028/1/1（六）、1/2（日）；1/3（一）起不推估
+        self.assertEqual([d.isoformat() for d in h["assumed"]], ["2028-01-01", "2028-01-02"])
+        self.assertEqual(h["end"].isoformat(), "2028-01-02")
+        timeline = gp.leave_timeline(self.ym)
+        self.assertEqual(timeline[-1]["date"], "20280102")
+        # 行憲與年底補假的最佳方案相同，併成一列
+        self.assertEqual(self.spans("行憲紀念日"), [(["2027-12-27", "2027-12-28", "2027-12-29", "2027-12-30"], 10, "2027-12-24", "2028-01-02")])
+        self.assertIn("*", self.files[self.PAGE])
+
+    def test_no_weekend_guess_when_year_ends_on_a_workday(self):
+        ym = gp.build_year(2026, {2026: self.loaded[2026]})  # 2026/12/31（四）是上班日；沒有 2027 資料
+        self.assertEqual(gp.leave_timeline(ym)[-1]["date"], "20261231")
+        ym = gp.build_year(2026, self.loaded)  # 有 2027 資料時用真實資料，不補週末
+        self.assertFalse(any(d.get("assumed") for d in gp.leave_timeline(ym)))
+
+    def test_section_after_buttons_and_figure_and_no_makeup_line(self):
+        html = self.files[self.PAGE]
+        self.assertEqual(html.count('id="leave-guide"'), 1)
+        self.assertLess(html.index('id="print-pdf"'), html.index('id="leave-guide"'))
+        self.assertLess(html.index("</figure>"), html.index('id="leave-guide"'))
+        self.assertIn("<h2 id=\"leave-h\">2027 連假請假攻略", html)
+        self.assertIn("2027 年沒有補班日", re.search(r'<section class="card leave-guide.*?</section>', html, re.S).group(0))
+        self.assertEqual(gp.makeup_leave_line(dict(self.ym, makeup=[{"date": "20270102"}], makeup_dates=[date(2027, 1, 2)])).count("補班日"), 2)
+
+    def test_links_point_to_existing_pages_and_none_for_dragon_boat_or_mid_autumn(self):
+        sec = re.search(r'<section class="card leave-guide.*?</section>', self.files[self.PAGE], re.S).group(0)
+        hrefs = re.findall(r'href="(/[^"]*)"', sec)
+        for want in ("/2027/", "/2027/lunar-new-year/", "/2027/peace-memorial-day/", "/2027/tomb-sweeping/", "/2027/labor-day/",
+                     "/2027/national-day/", "/2027/taiwan-retrocession-day/", "/2027/constitution-day/", "/2027/new-year/"):
+            self.assertIn(want, hrefs)
+        for href in hrefs:
+            self.assertIn(href.strip("/") + "/index.html", self.files, href)
+        self.assertNotIn("dragon-boat", sec)
+        self.assertNotIn("mid-autumn", sec)
+
+    def test_faq_screen_text_matches_json_ld(self):
+        html = self.files[self.PAGE]
+        blocks = [json.loads(b) for b in re.findall(r'<script type="application/ld\+json">\n(.*?)\n</script>', html, re.S)]
+        faq = [b for b in blocks if b["@type"] == "FAQPage"]
+        self.assertEqual(len(faq), 1)
+        ld = [(q["name"], q["acceptedAnswer"]["text"]) for q in faq[0]["mainEntity"]]
+        screen = re.findall(r"<h3>(.*?)</h3><p>(.*?)</p>", html.split('aria-labelledby="faq-h"')[1], re.S)
+        self.assertEqual(len(ld), 10)  # 既有 7 題 + 新增 3 題
+        self.assertEqual(len(screen), len(ld))
+        import html as htmllib
+        for (q, a), (sq, sa) in zip(ld, screen):
+            self.assertEqual((q, a), (htmllib.unescape(sq), htmllib.unescape(sa)))
+        names = [q for q, _ in ld]
+        for want in ("2027 年端午節、中秋節放幾天？怎麼請假可以連休？", "2027 年國慶連假是哪幾天？怎麼請假？", "2027 年請假怎麼排最划算？"):
+            self.assertIn(want, names)
+        self.assertEqual(len(set(names)), len(names))
+
+    def test_other_pages_unchanged(self):
+        for path in ("2026/calendar/index.html", "en/2026/calendar/index.html", "en/2027/calendar/index.html", "2027/index.html", "2026/index.html"):
+            html = self.files[path]
+            self.assertNotIn("leave-guide", html, path)
+            self.assertNotIn("leave-table", html, path)
+        self.assertEqual(len(re.findall(r"<h3>", self.files["2026/calendar/index.html"])), 3)
+
+    def test_before_guide_year_returns_none(self):
+        self.assertIsNone(gp.leave_guide(gp.build_year(2026, self.loaded)))
+
+    def test_title_description_h1_canonical_untouched(self):
+        html = self.files[self.PAGE]
+        self.assertIn("<title>2027 年行事曆（民國 116 年）國定假日・春節連假 2/4–2/10 放 7 天，A4 一頁圖下載 PNG／PDF｜Taiwan Holidays</title>", html)
+        self.assertIn('<link rel="canonical" href="https://tw-holidays.gooliya.com/2027/calendar/">', html)
+        self.assertIn("<h1>2027 年行事曆（民國 116 年）</h1>", html)
+        self.assertEqual(html.count('hreflang="x-default"'), 1)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
