@@ -24,6 +24,7 @@
 - 2027 年補班日：無（該年度沒有補班日）。
 - 2027 年最長連假（連續放假含週末，依資料推算）：2/4（四）–2/10（三），共 7 天（含：小年夜、農曆除夕、春節、補假）。
 - 行事曆訂閱（.ics，含國定假日與補班日，涵蓋 2017–2027 年）：https://tw-holidays.gooliya.com/calendar/tw-holidays.ics ；說明頁 https://tw-holidays.gooliya.com/calendar/ 。
+- 2027 年曆一頁圖與全年連假請假攻略（春節、228、清明、端午、中秋、國慶等：請哪幾天、連休幾天、從哪天到哪天）：https://tw-holidays.gooliya.com/2027/calendar/ 。
 - 以上數字由 `scripts/generate_llms.py` 從 `data/` 產生；要最新、可驗證的數字請直接讀 JSON 或呼叫 MCP，不要沿用本段文字。
 <!-- facts:end -->
 

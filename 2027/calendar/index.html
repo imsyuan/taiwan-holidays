@@ -60,6 +60,19 @@
         .answer-lead { font-size: 1.05rem; color: var(--text-2); }
         section.card.answer ul ul { margin: 0.25rem 0 0; }
     </style>
+    <style>
+        .leave-table th, .leave-table td { white-space: normal; }
+        .leave-table td small { display: block; color: var(--muted); }
+        .leave-table td.leave-days { white-space: nowrap; }
+        @media (max-width: 47.99rem) {
+            .leave-table, .leave-table tbody, .leave-table tr, .leave-table th, .leave-table td { display: block; }
+            .leave-table caption, .leave-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+            .leave-table tbody tr { border: 1px solid var(--border); border-radius: var(--radius); padding: 0.6rem 0.8rem; margin: 0 0 0.75rem; }
+            .leave-table tbody th, .leave-table tbody td { border: 0; padding: 0.15rem 0; }
+            .leave-table tbody th { font-size: 1.05rem; font-weight: 700; }
+            .leave-table tbody td::before { content: attr(data-label) "："; color: var(--muted); font-size: 0.85rem; }
+        }
+    </style>
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -169,6 +182,30 @@
       "acceptedAnswer": {
         "@type": "Answer",
         "text": "二二八和平紀念日連假是 2 月 27 日（週六） 至 3 月 1 日（週一），共 3 天，包含和平紀念日、補假；請 4 天（3/2（二）、3/3（三）、3/4（四）、3/5（五）），可從 2/27（六） 連休到 3/7（日），共 9 天。清明連假是 4 月 3 日（週六） 至 4 月 6 日（週二），共 4 天，包含兒童節、清明節、補假；請 3 天（4/7（三）、4/8（四）、4/9（五）），可從 4/3（六） 連休到 4/11（日），共 9 天。"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "2027 年端午節、中秋節放幾天？怎麼請假可以連休？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "2027 年端午節是 6 月 9 日（週三），放 1 天；中秋節是 9 月 15 日（週三），放 1 天。端午節有兩種請法，連休天數一樣。放在假日前：請 2 天（6/7（一）、6/8（二）），可從 6/5（六） 連休到 6/9（三），共 5 天；放在假日後：請 2 天（6/10（四）、6/11（五）），可從 6/9（三） 連休到 6/13（日），共 5 天。中秋節有兩種請法，連休天數一樣。放在假日前：請 2 天（9/13（一）、9/14（二）），可從 9/11（六） 連休到 9/15（三），共 5 天；放在假日後：請 2 天（9/16（四）、9/17（五）），可從 9/15（三） 連休到 9/19（日），共 5 天。"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "2027 年國慶連假是哪幾天？怎麼請假？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "2027 年國慶連假是 10 月 9 日（週六） 至 10 月 11 日（週一），共 3 天，包含國慶日、補假（補假在 10/11（一））。最省假：請 4 天（10/12（二）、10/13（三）、10/14（四）、10/15（五）），可從 10/9（六） 連休到 10/17（日），共 9 天；再多請一點：請 5 天（10/4（一）、10/5（二）、10/6（三）、10/7（四）、10/8（五）），可從 10/2（六） 連休到 10/11（一），共 10 天；前後都請：請 9 天（10/4（一）、10/5（二）、10/6（三）、10/7（四）、10/8（五）、10/12（二）、10/13（三）、10/14（四）、10/15（五）），可從 10/2（六） 連休到 10/17（日），共 16 天。"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "2027 年請假怎麼排最划算？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "以每請 1 天換到的連休天數來看，2027 年最划算的是：春節請 2 天連休 11 天（2/4（四）–2/14（日））；教師節請 1 天連休 4 天（9/25（六）–9/28（二））；清明（含兒童節）請 3 天連休 9 天（4/3（六）–4/11（日））。年假不多的話，先挑這幾段；每個假期的請假日與連休區間，見本頁「2027 連假請假攻略」。"
       }
     }
   ]
@@ -1986,6 +2023,30 @@
 <text x="1050.0" y="2900" class="foot" text-anchor="middle">資料：行政院人事行政總處（政府資料開放平台 14718），以政府最終公告為準　|　tw-holidays.gooliya.com</text>
 </svg>
     </figure>
+<section class="card leave-guide poster-after" id="leave-guide" aria-labelledby="leave-h">
+<h2 id="leave-h">2027 連假請假攻略：請幾天、連休幾天</h2>
+<p>2027 年沒有補班日，不用週末補上班，下表的連休天數不會被扣掉。每個假期列最省假的請法（每請 1 天換到最多連休），前後的週末和其他假日都算進連休天數。</p>
+<table class="leave-table">
+<caption>2027 年各假期的請假方案（請哪幾天、連休幾天、從哪天到哪天）</caption>
+<thead><tr><th scope="col">假期</th><th scope="col">放假日期</th><th scope="col">請哪幾天</th><th scope="col">連休幾天</th><th scope="col">從哪天到哪天</th></tr></thead>
+<tbody>
+<tr><th scope="row" data-label="假期"><a href="/2027/new-year/">元旦</a></th><td data-label="放假日期"><time datetime="2027-01-01">1/1（五）</time>–<time datetime="2027-01-03">1/3（日）</time>，3 天</td><td data-label="請哪幾天"><b>4 天</b>：<time datetime="2026-12-28">2026/12/28（一）</time>–<time datetime="2026-12-31">2026/12/31（四）</time></td><td class="leave-days" data-label="連休幾天"><b>10 天</b></td><td data-label="從哪天到哪天"><time datetime="2026-12-25">2026/12/25（五）</time>–<time datetime="2027-01-03">1/3（日）</time></td></tr>
+<tr><th scope="row" data-label="假期"><a href="/2027/lunar-new-year/">春節</a></th><td data-label="放假日期"><time datetime="2027-02-04">2/4（四）</time>–<time datetime="2027-02-10">2/10（三）</time>，7 天</td><td data-label="請哪幾天"><b>2 天</b>：<time datetime="2027-02-11">2/11（四）</time>、<time datetime="2027-02-12">2/12（五）</time></td><td class="leave-days" data-label="連休幾天"><b>11 天</b></td><td data-label="從哪天到哪天"><time datetime="2027-02-04">2/4（四）</time>–<time datetime="2027-02-14">2/14（日）</time></td></tr>
+<tr><th scope="row" data-label="假期"><a href="/2027/peace-memorial-day/">228 和平紀念日</a></th><td data-label="放假日期"><time datetime="2027-02-27">2/27（六）</time>–<time datetime="2027-03-01">3/1（一）</time>，3 天</td><td data-label="請哪幾天"><b>4 天</b>：<time datetime="2027-03-02">3/2（二）</time>–<time datetime="2027-03-05">3/5（五）</time></td><td class="leave-days" data-label="連休幾天"><b>9 天</b></td><td data-label="從哪天到哪天"><time datetime="2027-02-27">2/27（六）</time>–<time datetime="2027-03-07">3/7（日）</time></td></tr>
+<tr><th scope="row" data-label="假期"><a href="/2027/tomb-sweeping/">清明（含兒童節）</a></th><td data-label="放假日期"><time datetime="2027-04-03">4/3（六）</time>–<time datetime="2027-04-06">4/6（二）</time>，4 天</td><td data-label="請哪幾天"><b>3 天</b>：<time datetime="2027-04-07">4/7（三）</time>–<time datetime="2027-04-09">4/9（五）</time></td><td class="leave-days" data-label="連休幾天"><b>9 天</b></td><td data-label="從哪天到哪天"><time datetime="2027-04-03">4/3（六）</time>–<time datetime="2027-04-11">4/11（日）</time></td></tr>
+<tr><th scope="row" data-label="假期"><a href="/2027/labor-day/">勞動節</a></th><td data-label="放假日期"><time datetime="2027-04-30">4/30（五）</time>–<time datetime="2027-05-02">5/2（日）</time>，3 天</td><td data-label="請哪幾天"><b>4 天</b>：<time datetime="2027-04-26">4/26（一）</time>–<time datetime="2027-04-29">4/29（四）</time></td><td class="leave-days" data-label="連休幾天"><b>9 天</b></td><td data-label="從哪天到哪天"><time datetime="2027-04-24">4/24（六）</time>–<time datetime="2027-05-02">5/2（日）</time></td></tr>
+<tr><th scope="row" data-label="假期">端午節</th><td data-label="放假日期"><time datetime="2027-06-09">6/9（三）</time></td><td data-label="請哪幾天"><b>2 天</b>：<time datetime="2027-06-07">6/7（一）</time>、<time datetime="2027-06-08">6/8（二）</time><small>放在假日前</small></td><td class="leave-days" data-label="連休幾天"><b>5 天</b></td><td data-label="從哪天到哪天"><time datetime="2027-06-05">6/5（六）</time>–<time datetime="2027-06-09">6/9（三）</time></td></tr>
+<tr><th scope="row" data-label="假期">端午節</th><td data-label="放假日期"><time datetime="2027-06-09">6/9（三）</time></td><td data-label="請哪幾天"><b>2 天</b>：<time datetime="2027-06-10">6/10（四）</time>、<time datetime="2027-06-11">6/11（五）</time><small>放在假日後</small></td><td class="leave-days" data-label="連休幾天"><b>5 天</b></td><td data-label="從哪天到哪天"><time datetime="2027-06-09">6/9（三）</time>–<time datetime="2027-06-13">6/13（日）</time></td></tr>
+<tr><th scope="row" data-label="假期">中秋節</th><td data-label="放假日期"><time datetime="2027-09-15">9/15（三）</time></td><td data-label="請哪幾天"><b>2 天</b>：<time datetime="2027-09-13">9/13（一）</time>、<time datetime="2027-09-14">9/14（二）</time><small>放在假日前</small></td><td class="leave-days" data-label="連休幾天"><b>5 天</b></td><td data-label="從哪天到哪天"><time datetime="2027-09-11">9/11（六）</time>–<time datetime="2027-09-15">9/15（三）</time></td></tr>
+<tr><th scope="row" data-label="假期">中秋節</th><td data-label="放假日期"><time datetime="2027-09-15">9/15（三）</time></td><td data-label="請哪幾天"><b>2 天</b>：<time datetime="2027-09-16">9/16（四）</time>、<time datetime="2027-09-17">9/17（五）</time><small>放在假日後</small></td><td class="leave-days" data-label="連休幾天"><b>5 天</b></td><td data-label="從哪天到哪天"><time datetime="2027-09-15">9/15（三）</time>–<time datetime="2027-09-19">9/19（日）</time></td></tr>
+<tr><th scope="row" data-label="假期">教師節</th><td data-label="放假日期"><time datetime="2027-09-28">9/28（二）</time></td><td data-label="請哪幾天"><b>1 天</b>：<time datetime="2027-09-27">9/27（一）</time></td><td class="leave-days" data-label="連休幾天"><b>4 天</b></td><td data-label="從哪天到哪天"><time datetime="2027-09-25">9/25（六）</time>–<time datetime="2027-09-28">9/28（二）</time></td></tr>
+<tr><th scope="row" data-label="假期"><a href="/2027/national-day/">國慶</a></th><td data-label="放假日期"><time datetime="2027-10-09">10/9（六）</time>–<time datetime="2027-10-11">10/11（一）</time>，3 天</td><td data-label="請哪幾天"><b>4 天</b>：<time datetime="2027-10-12">10/12（二）</time>–<time datetime="2027-10-15">10/15（五）</time></td><td class="leave-days" data-label="連休幾天"><b>9 天</b></td><td data-label="從哪天到哪天"><time datetime="2027-10-09">10/9（六）</time>–<time datetime="2027-10-17">10/17（日）</time></td></tr>
+<tr><th scope="row" data-label="假期"><a href="/2027/taiwan-retrocession-day/">光復節</a></th><td data-label="放假日期"><time datetime="2027-10-23">10/23（六）</time>–<time datetime="2027-10-25">10/25（一）</time>，3 天</td><td data-label="請哪幾天"><b>4 天</b>：<time datetime="2027-10-26">10/26（二）</time>–<time datetime="2027-10-29">10/29（五）</time></td><td class="leave-days" data-label="連休幾天"><b>9 天</b></td><td data-label="從哪天到哪天"><time datetime="2027-10-23">10/23（六）</time>–<time datetime="2027-10-31">10/31（日）</time></td></tr>
+<tr><th scope="row" data-label="假期"><a href="/2027/constitution-day/">行憲紀念日</a><br>年底補假</th><td data-label="放假日期"><time datetime="2027-12-24">12/24（五）</time>–<time datetime="2027-12-26">12/26（日）</time>，3 天<br><time datetime="2027-12-31">12/31（五）</time>–<time datetime="2028-01-02">2028/1/2（日）</time>*，3 天</td><td data-label="請哪幾天"><b>4 天</b>：<time datetime="2027-12-27">12/27（一）</time>–<time datetime="2027-12-30">12/30（四）</time></td><td class="leave-days" data-label="連休幾天"><b>10 天</b>*</td><td data-label="從哪天到哪天"><time datetime="2027-12-24">12/24（五）</time>–<time datetime="2028-01-02">2028/1/2（日）</time>*</td></tr>
+</tbody></table>
+<p class="note">單日假期放在週間，請在假日前或假日後連休天數一樣，所以兩種都列。</p><p class="note">* 2028/1/1（六）、2028/1/2（日）是週末，所以算進連休；2028 年的放假日政府還沒公布，之後以公告為準。</p>
+<p>前後都請、請更多天的方案與逐日表，看<a href="/2027/">2027 連假總覽</a>。</p>
+</section>
     <section class="poster-after card" aria-labelledby="hol-h">
         <h2 id="hol-h">2027 年國定假日一覽</h2>
         <ul class="poster-list"><li><time datetime="2027-01-01">1/1（五）</time>　開國紀念日</li><li><time datetime="2027-02-04">2/4（四）</time>　小年夜</li><li><time datetime="2027-02-05">2/5（五）</time>　農曆除夕</li><li><time datetime="2027-02-06">2/6（六）</time>　春節</li><li><time datetime="2027-02-07">2/7（日）</time>　春節</li><li><time datetime="2027-02-08">2/8（一）</time>　春節</li><li><time datetime="2027-02-09">2/9（二）</time>　補假</li><li><time datetime="2027-02-10">2/10（三）</time>　補假</li><li><time datetime="2027-02-28">2/28（日）</time>　和平紀念日</li><li><time datetime="2027-03-01">3/1（一）</time>　補假</li><li><time datetime="2027-04-04">4/4（日）</time>　兒童節</li><li><time datetime="2027-04-05">4/5（一）</time>　清明節</li><li><time datetime="2027-04-06">4/6（二）</time>　補假</li><li><time datetime="2027-04-30">4/30（五）</time>　補假</li><li><time datetime="2027-05-01">5/1（六）</time>　勞動節</li><li><time datetime="2027-06-09">6/9（三）</time>　端午節</li><li><time datetime="2027-09-15">9/15（三）</time>　中秋節</li><li><time datetime="2027-09-28">9/28（二）</time>　孔子誕辰紀念日/教師節</li><li><time datetime="2027-10-10">10/10（日）</time>　國慶日</li><li><time datetime="2027-10-11">10/11（一）</time>　補假</li><li><time datetime="2027-10-25">10/25（一）</time>　臺灣光復暨金門古寧頭大捷紀念日</li><li><time datetime="2027-12-24">12/24（五）</time>　補假</li><li><time datetime="2027-12-25">12/25（六）</time>　行憲紀念日</li><li><time datetime="2027-12-31">12/31（五）</time>　補假</li></ul>
@@ -2000,6 +2061,9 @@
 <h3>2027 年春節連假前後要補班嗎？</h3><p>不用。2027 年整年都沒有補班日，春節連假前後照常週休，不需要補上班。</p>
 <h3>2027 年春節怎麼請假最划算？</h3><p>最省假：請 2 天（2/11（四）、2/12（五）），可從 2/4（四） 連休到 2/14（日），共 11 天；再多請一點：請 3 天（2/1（一）、2/2（二）、2/3（三）），可從 1/30（六） 連休到 2/10（三），共 12 天；前後都請：請 5 天（2/1（一）、2/2（二）、2/3（三）、2/11（四）、2/12（五）），可從 1/30（六） 連休到 2/14（日），共 16 天。</p>
 <h3>2027 年二二八與清明連假是哪幾天？</h3><p>二二八和平紀念日連假是 2 月 27 日（週六） 至 3 月 1 日（週一），共 3 天，包含和平紀念日、補假；請 4 天（3/2（二）、3/3（三）、3/4（四）、3/5（五）），可從 2/27（六） 連休到 3/7（日），共 9 天。清明連假是 4 月 3 日（週六） 至 4 月 6 日（週二），共 4 天，包含兒童節、清明節、補假；請 3 天（4/7（三）、4/8（四）、4/9（五）），可從 4/3（六） 連休到 4/11（日），共 9 天。</p>
+<h3>2027 年端午節、中秋節放幾天？怎麼請假可以連休？</h3><p>2027 年端午節是 6 月 9 日（週三），放 1 天；中秋節是 9 月 15 日（週三），放 1 天。端午節有兩種請法，連休天數一樣。放在假日前：請 2 天（6/7（一）、6/8（二）），可從 6/5（六） 連休到 6/9（三），共 5 天；放在假日後：請 2 天（6/10（四）、6/11（五）），可從 6/9（三） 連休到 6/13（日），共 5 天。中秋節有兩種請法，連休天數一樣。放在假日前：請 2 天（9/13（一）、9/14（二）），可從 9/11（六） 連休到 9/15（三），共 5 天；放在假日後：請 2 天（9/16（四）、9/17（五）），可從 9/15（三） 連休到 9/19（日），共 5 天。</p>
+<h3>2027 年國慶連假是哪幾天？怎麼請假？</h3><p>2027 年國慶連假是 10 月 9 日（週六） 至 10 月 11 日（週一），共 3 天，包含國慶日、補假（補假在 10/11（一））。最省假：請 4 天（10/12（二）、10/13（三）、10/14（四）、10/15（五）），可從 10/9（六） 連休到 10/17（日），共 9 天；再多請一點：請 5 天（10/4（一）、10/5（二）、10/6（三）、10/7（四）、10/8（五）），可從 10/2（六） 連休到 10/11（一），共 10 天；前後都請：請 9 天（10/4（一）、10/5（二）、10/6（三）、10/7（四）、10/8（五）、10/12（二）、10/13（三）、10/14（四）、10/15（五）），可從 10/2（六） 連休到 10/17（日），共 16 天。</p>
+<h3>2027 年請假怎麼排最划算？</h3><p>以每請 1 天換到的連休天數來看，2027 年最划算的是：春節請 2 天連休 11 天（2/4（四）–2/14（日））；教師節請 1 天連休 4 天（9/25（六）–9/28（二））；清明（含兒童節）請 3 天連休 9 天（4/3（六）–4/11（日））。年假不多的話，先挑這幾段；每個假期的請假日與連休區間，見本頁「2027 連假請假攻略」。</p>
 </section>
     </main>
     <footer class="site-footer container">

@@ -127,7 +127,10 @@ def md(d):
     return f"{d.month}/{d.day}"
 
 
-def mdw(d):
+def mdw(d, year=None):
+    """6/9（三）；給 year 且日期不在該年時加年份（2028/1/2（日）），其餘輸出不變。"""
+    if year is not None and d.year != year:
+        return f"{d.year}/{d.month}/{d.day}（{wk(d)}）"
     return f"{d.month}/{d.day}（{wk(d)}）"
 
 
@@ -143,8 +146,8 @@ def date_span(start, end):
     return f"{md(start)}–{md(end)}"
 
 
-def join_dates(dates):
-    return "、".join(mdw(d) for d in dates)
+def join_dates(dates, year=None):
+    return "、".join(mdw(d, year) for d in dates)
 
 
 def json_ld(obj):
@@ -357,6 +360,8 @@ def build_year(year, all_years_loaded):
     return {
         "year": year,
         "calendar": calendar,
+        "prev_calendar": all_years_loaded[year - 1][0] if (year - 1) in all_years_loaded else None,
+        "next_calendar": all_years_loaded[year + 1][0] if (year + 1) in all_years_loaded else None,
         "by_date": by_date,
         "holidays": holidays,
         "makeup": makeup,
@@ -508,12 +513,12 @@ def run_url(year, run):
     return f"/{year}/{run['slug']}/"
 
 
-def plan_sentence(plan):
-    """「請 2 天（2/11（四）、2/12（五）），可從 2/4（四）連休到 2/14（日），共 11 天」"""
+def plan_sentence(plan, year=None):
+    """「請 2 天（2/11（四）、2/12（五）），可從 2/4（四）連休到 2/14（日），共 11 天」；給 year 時跨年的日期會加年份。"""
     leave = [iso_to_date(x) for x in plan["leaveDates"]]
     s, e = iso_to_date(plan["offRange"]["start"]), iso_to_date(plan["offRange"]["end"])
-    return (f"請 {plan['leaveSpent']} 天（{join_dates(leave)}），"
-            f"可從 {mdw(s)} 連休到 {mdw(e)}，共 {plan['totalDaysOff']} 天")
+    return (f"請 {plan['leaveSpent']} 天（{join_dates(leave, year)}），"
+            f"可從 {mdw(s, year)} 連休到 {mdw(e, year)}，共 {plan['totalDaysOff']} 天")
 
 
 def plan_html(index, plan, run_name):
@@ -720,6 +725,275 @@ def render_lny_answer(ym, en_href):
 <p class="note">以上是政府行政機關辦公日曆（行政院人事行政總處）；民間企業依勞動基準法與公司規定，放假天數以雇主公告為準。
 <a href="{run_url(y, run)}">{y} 春節連假完整請假攻略與逐日表</a>・<a href="{en_href}" hreflang="en">Lunar New Year {y} (English)</a>・<a href="/">回首頁互動行事曆</a></p>
 </section>"""
+
+
+# ---------------------------------------------------------------------------
+# 年曆頁「連假請假攻略」整理表（只有中文年曆頁用，LEAVE_GUIDE_FROM_YEAR 年起）
+# ---------------------------------------------------------------------------
+
+LEAVE_GUIDE_FROM_YEAR = 2027
+
+# 表格上的假期名稱（slug 沿用 HOLIDAY_GROUPS；沒列到的改用資料裡的假日名稱）
+LEAVE_GUIDE_NAMES = {
+    "lunar-new-year": "春節",
+    "peace-memorial-day": "228 和平紀念日",
+    "tomb-sweeping": "清明（含兒童節）",
+    "dragon-boat": "端午節",
+    "mid-autumn": "中秋節",
+    "national-day": "國慶",
+    "new-year": "元旦",
+    "labor-day": "勞動節",
+    "teachers-day": "教師節",
+    "taiwan-retrocession-day": "光復節",
+    "constitution-day": "行憲紀念日",
+}
+
+LEAVE_STYLE = """    <style>
+        .leave-table th, .leave-table td { white-space: normal; }
+        .leave-table td small { display: block; color: var(--muted); }
+        .leave-table td.leave-days { white-space: nowrap; }
+        @media (max-width: 47.99rem) {
+            .leave-table, .leave-table tbody, .leave-table tr, .leave-table th, .leave-table td { display: block; }
+            .leave-table caption, .leave-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+            .leave-table tbody tr { border: 1px solid var(--border); border-radius: var(--radius); padding: 0.6rem 0.8rem; margin: 0 0 0.75rem; }
+            .leave-table tbody th, .leave-table tbody td { border: 0; padding: 0.15rem 0; }
+            .leave-table tbody th { font-size: 1.05rem; font-weight: 700; }
+            .leave-table tbody td::before { content: attr(data-label) "："; color: var(--muted); font-size: 0.85rem; }
+        }
+    </style>
+"""
+
+
+def leave_timeline(ym):
+    """前一年、本年、後一年的逐日資料接起來，讓元旦、年底補假這類跨年連假也能用同一套引擎算。
+
+    後一年資料還沒公布時，只在本年最後一天放假的情況下補上緊接著的週六、週日（標 assumed）；
+    週末一定放假，除此之外 1 月的放假日不推估。
+    """
+    days = []
+    if ym.get("prev_calendar"):
+        days += ym["prev_calendar"]
+    days += ym["calendar"]
+    nxt = ym.get("next_calendar")
+    if nxt:
+        days += nxt
+    elif ym["calendar"] and ym["calendar"][-1]["isHoliday"]:
+        d = parse_compact(ym["calendar"][-1]["date"]) + timedelta(days=1)
+        while d.weekday() >= 5:
+            days.append({"date": d.strftime("%Y%m%d"), "week": WEEK_CHARS[d.weekday()],
+                         "isHoliday": True, "description": "", "assumed": True})
+            d += timedelta(days=1)
+    return days
+
+
+def plan_key(plan):
+    return (tuple(plan["leaveDates"]), plan["offRange"]["start"], plan["offRange"]["end"])
+
+
+def leave_guide_rows(ym):
+    """每個假期（含單日假期）的最省假方案，依日期排序；兩個假期的最佳方案相同時併成一列。"""
+    year = ym["year"]
+    ys = str(year)
+    days = leave_timeline(ym)
+    plans = bridge_plans(days, LEAVE_BUDGET)
+    page_runs = {(r["start"], r["end"]): r for r in ym["runs"]}
+    items = []
+    for s, e in off_runs(days):
+        entries = days[s:e + 1]
+        inyear = [x for x in entries if x["date"].startswith(ys) and x["isHoliday"] and x["description"]]
+        if not inyear:
+            continue
+        start, end = parse_compact(entries[0]["date"]), parse_compact(entries[-1]["date"])
+        named = [x for x in inyear if is_nameable(x["description"])]
+        slug = None
+        if named:
+            slug, _, _ = classify_run(inyear)
+            names = []
+            for x in named:
+                if x["description"] not in names:
+                    names.append(x["description"])
+            name = LEAVE_GUIDE_NAMES.get(slug) or "、".join(names)
+        else:
+            d0 = parse_compact(inyear[0]["date"])
+            name = "年底補假" if (d0.month, d0.day) == (12, 31) else f"{md(d0)} {inyear[0]['description']}"
+        page = page_runs.get((start, end))
+        covering = [p for p in plans if p["offRange"]["start"] <= start.isoformat() and p["offRange"]["end"] >= end.isoformat()]
+        best = []
+        if covering:
+            top = covering[0]
+            best = [p for p in covering
+                    if p["totalDaysOff"] == top["totalDaysOff"] and p["leaveSpent"] == top["leaveSpent"]]
+        items.append({
+            "name": name,
+            "slug": slug,
+            "start": start,
+            "end": end,
+            "length": (end - start).days + 1,
+            "href": run_url(year, page) if page else None,
+            "assumed": [parse_compact(x["date"]) for x in entries if x.get("assumed")],
+            "plans": best,
+            "holiday_names": [x["description"] for x in inyear],
+            "buja": [parse_compact(x["date"]) for x in inyear if x["description"] == "補假"],
+        })
+    rows = []
+    for it in items:
+        key = tuple(plan_key(p) for p in it["plans"])
+        prev = rows[-1] if rows else None
+        if prev and key and tuple(plan_key(p) for p in prev["plans"]) == key:
+            prev["holidays"].append(it)
+        else:
+            rows.append({"holidays": [it], "plans": it["plans"]})
+    return rows
+
+
+def leave_plan_side(plan, first):
+    """請假日在假日之前、之後，或兩邊都有（回傳 'before'、'after'、None）。"""
+    leave = plan["leaveDates"]
+    s, e = first["start"].isoformat(), first["end"].isoformat()
+    if all(d < s for d in leave):
+        return "before"
+    if all(d > e for d in leave):
+        return "after"
+    return None
+
+
+LEAVE_SIDE_TEXT = {"before": "放在假日前", "after": "放在假日後"}
+
+
+def fmt_leave_dates(dates, year):
+    """連續請假日：3 天以上寫成 12/27（一）–12/30（四），否則用頓號列出。"""
+    if len(dates) >= 3 and all((b - a).days == 1 for a, b in zip(dates, dates[1:])):
+        return f"{time_tag(dates[0], mdw(dates[0], year))}–{time_tag(dates[-1], mdw(dates[-1], year))}"
+    return "、".join(time_tag(d, mdw(d, year)) for d in dates)
+
+
+def makeup_leave_line(ym):
+    y = ym["year"]
+    if ym["makeup"]:
+        return (f"{y} 年有 {len(ym['makeup'])} 天補班日（{join_dates(ym['makeup_dates'])}），"
+                f"補班日算上班日，下表已照此計算。")
+    return f"{y} 年沒有補班日，不用週末補上班，下表的連休天數不會被扣掉。"
+
+
+def render_leave_guide_section(ym, rows):
+    y = ym["year"]
+    trs = []
+    assumed = sorted({d for r in rows for h in r["holidays"] for d in h["assumed"]})
+    has_tie = any(len(r["plans"]) > 1 for r in rows)
+    for r in rows:
+        hs = r["holidays"]
+        names = "<br>".join(
+            (f'<a href="{h["href"]}">{esc(h["name"])}</a>' if h["href"] else esc(h["name"])) for h in hs)
+        dates = []
+        for h in hs:
+            if h["length"] == 1:
+                dates.append(time_tag(h["start"], mdw(h["start"], y)))
+                continue
+            mark = "*" if h["assumed"] else ""
+            dates.append(f"{time_tag(h['start'], mdw(h['start'], y))}–{time_tag(h['end'], mdw(h['end'], y))}{mark}，{h['length']} 天")
+        dates_html = "<br>".join(dates)
+        if not r["plans"]:
+            trs.append(f'<tr><th scope="row" data-label="假期">{names}</th><td data-label="放假日期">{dates_html}</td>'
+                       f'<td colspan="3" data-label="請假">前後的上班日超過 {LEAVE_BUDGET} 天，沒有 {LEAVE_BUDGET} 天內能接上其他假期的請法</td></tr>')
+            continue
+        for p in r["plans"]:
+            leave = [iso_to_date(x) for x in p["leaveDates"]]
+            s, e = iso_to_date(p["offRange"]["start"]), iso_to_date(p["offRange"]["end"])
+            side = leave_plan_side(p, hs[0]) if len(r["plans"]) > 1 else None
+            tag = f"<small>{LEAVE_SIDE_TEXT[side]}</small>" if side else ""
+            mark = "*" if e in assumed else ""  # 連休區間含還沒公布年度的週末
+            trs.append(
+                f'<tr><th scope="row" data-label="假期">{names}</th>'
+                f'<td data-label="放假日期">{dates_html}</td>'
+                f'<td data-label="請哪幾天"><b>{p["leaveSpent"]} 天</b>：{fmt_leave_dates(leave, y)}{tag}</td>'
+                f'<td class="leave-days" data-label="連休幾天"><b>{p["totalDaysOff"]} 天</b>{mark}</td>'
+                f'<td data-label="從哪天到哪天">{time_tag(s, mdw(s, y))}–{time_tag(e, mdw(e, y))}{mark}</td></tr>')
+    notes = []
+    if has_tie:
+        notes.append("單日假期放在週間，請在假日前或假日後連休天數一樣，所以兩種都列。")
+    if assumed:
+        notes.append(f"* {join_dates(assumed, y)}是週末，所以算進連休；{assumed[0].year} 年的放假日政府還沒公布，之後以公告為準。")
+    notes_html = "".join(f'<p class="note">{esc(n)}</p>' for n in notes)
+    return f"""<section class="card leave-guide poster-after" id="leave-guide" aria-labelledby="leave-h">
+<h2 id="leave-h">{y} 連假請假攻略：請幾天、連休幾天</h2>
+<p>{esc(makeup_leave_line(ym))}每個假期列最省假的請法（每請 1 天換到最多連休），前後的週末和其他假日都算進連休天數。</p>
+<table class="leave-table">
+<caption>{y} 年各假期的請假方案（請哪幾天、連休幾天、從哪天到哪天）</caption>
+<thead><tr><th scope="col">假期</th><th scope="col">放假日期</th><th scope="col">請哪幾天</th><th scope="col">連休幾天</th><th scope="col">從哪天到哪天</th></tr></thead>
+<tbody>
+{chr(10).join(trs)}
+</tbody></table>
+{notes_html}
+<p>前後都請、請更多天的方案與逐日表，看<a href="/{y}/">{y} 連假總覽</a>。</p>
+</section>"""
+
+
+def leave_guide_faqs(ym, rows):
+    """端午與中秋、國慶、最划算 3 題 FAQ（內容全部由資料算出；找不到對應假期就略過該題）。"""
+    y = ym["year"]
+    by_slug = {}
+    for r in rows:
+        for h in r["holidays"]:
+            if h["slug"]:
+                by_slug.setdefault(h["slug"], (r, h))
+    faqs = []
+
+    pair = [by_slug[s] for s in ("dragon-boat", "mid-autumn") if s in by_slug]
+    if len(pair) == 2:
+        intro = []
+        parts = []
+        for r, h in pair:
+            if h["length"] == 1:
+                intro.append(f"{h['name']}是 {long_date(h['start'])}，放 1 天")
+            else:
+                intro.append(f"{h['name']}是 {long_date(h['start'])} 至 {long_date(h['end'])}，共 {h['length']} 天")
+            if len(r["plans"]) == 1:
+                parts.append(f"{h['name']}：{plan_sentence(r['plans'][0], y)}。")
+            elif r["plans"]:
+                opts = "；".join(
+                    (f"{LEAVE_SIDE_TEXT[leave_plan_side(p, h)]}：" if leave_plan_side(p, h) else "") + plan_sentence(p, y)
+                    for p in r["plans"])
+                parts.append(f"{h['name']}有兩種請法，連休天數一樣。{opts}。")
+        faqs.append((f"{y} 年端午節、中秋節放幾天？怎麼請假可以連休？",
+                     f"{y} 年{'；'.join(intro)}。" + "".join(parts)))
+
+    if "national-day" in by_slug:
+        r, h = by_slug["national-day"]
+        run = next((x for x in ym["runs"] if x["start"] == h["start"] and x["end"] == h["end"]), None)
+        a = (f"{y} 年國慶連假是 {long_date(h['start'])} 至 {long_date(h['end'])}，共 {h['length']} 天，"
+             f"包含{'、'.join(dict.fromkeys(h['holiday_names']))}")
+        a += f"（補假在 {join_dates(h['buja'])}）。" if h["buja"] else "。"
+        plans = lny_plan_sentences(run) if run else []
+        if not plans and r["plans"]:
+            plans = [("最省假", r["plans"][0])]
+        if plans:
+            a += "；".join(f"{label}：{plan_sentence(p, y)}" for label, p in plans) + "。"
+        faqs.append((f"{y} 年國慶連假是哪幾天？怎麼請假？", a))
+
+    ranked = sorted((r for r in rows if r["plans"]),
+                    key=lambda r: (-r["plans"][0]["efficiency"], -r["plans"][0]["totalDaysOff"], r["plans"][0]["offRange"]["start"]))
+    top = ranked[:3]
+    if len(top) == 3:
+        bits = []
+        for r in top:
+            p = r["plans"][0]
+            s, e = iso_to_date(p["offRange"]["start"]), iso_to_date(p["offRange"]["end"])
+            bits.append(f"{'、'.join(h['name'] for h in r['holidays'])}請 {p['leaveSpent']} 天連休 {p['totalDaysOff']} 天"
+                        f"（{mdw(s, y)}–{mdw(e, y)}）")
+        faqs.append((f"{y} 年請假怎麼排最划算？",
+                     f"以每請 1 天換到的連休天數來看，{y} 年最划算的是：{'；'.join(bits)}。"
+                     f"年假不多的話，先挑這幾段；每個假期的請假日與連休區間，見本頁「{y} 連假請假攻略」。"))
+    return faqs
+
+
+def leave_guide(ym):
+    """中文年曆頁的請假攻略；年度早於 LEAVE_GUIDE_FROM_YEAR 或算不出假期時回傳 None。"""
+    if not ym or ym["year"] < LEAVE_GUIDE_FROM_YEAR:
+        return None
+    rows = leave_guide_rows(ym)
+    if not rows:
+        return None
+    return {"html": render_leave_guide_section(ym, rows), "faqs": leave_guide_faqs(ym, rows), "rows": rows}
 
 
 def hub_faqs(ym, since):
