@@ -474,6 +474,108 @@ class LunarNewYearAnswer(unittest.TestCase):
         self.assertIn("<lastmod>2026-12-18</lastmod>", self.files["sitemap.xml"])
 
 
+class QingmingAnswer(unittest.TestCase):
+    """2027 年度頁（中英文）有清明連假直接答案（id=qingming、表格、FAQ 第一題）；年曆頁內鏈到錨點；2026 不動。"""
+
+    TODAY = date(2026, 12, 22)
+
+    @classmethod
+    def setUpClass(cls):
+        cls.years = gp.load_years()
+        cls.files = gp.render_site(cls.years, cls.TODAY, lastmod="2026-12-22")
+        cls.loaded = {y: gp.load_year(y) for y in cls.years}
+        cls.ym = gp.build_year(2027, cls.loaded)
+        cls.qm = gp.qingming_info(cls.ym)
+
+    def faqpages(self, html):
+        blocks = [json.loads(b) for b in re.findall(r'<script type="application/ld\+json">\n(.*?)\n</script>', html, re.S)]
+        return [b for b in blocks if b["@type"] == "FAQPage"]
+
+    def test_dates_match_official_calendar(self):
+        # 人事行政總處 116 年辦公日曆：4/3（六）、4/4 兒童節（日）、4/5 清明節（一）、4/6 補假（二），4/7 起上班
+        self.assertEqual((self.qm["start"].isoformat(), self.qm["end"].isoformat(), self.qm["length"]),
+                         ("2027-04-03", "2027-04-06", 4))
+        self.assertEqual([d for _, d in gp.qingming_day_labels(self.qm)], ["週末", "兒童節", "清明節", "補假"])
+        self.assertEqual(self.qm["plans"][0]["leaveDates"], ["2027-04-07", "2027-04-08", "2027-04-09"])
+        self.assertEqual(self.qm["plans"][0]["totalDaysOff"], 9)
+
+    def test_zh_hub_has_anchor_table_and_first_faq(self):
+        html = self.files["2027/index.html"]
+        self.assertEqual(html.count('id="qingming"'), 1)
+        block = re.search(r'<section class="card answer" id="qingming".*?</section>', html, re.S).group(0)
+        self.assertIn("2027 清明連假是哪幾天？4/3–4/6 放 4 天", block)
+        self.assertIn("<table", block)
+        for text in ("不請假", "最省假", "<b>3 天</b>", "<b>9 天</b>", "<b>4 天</b>"):
+            self.assertIn(text, block)
+        self.assertLess(html.index('id="lunar-new-year"'), html.index('id="qingming"'))
+        self.assertLess(html.index('id="qingming"'), html.index('id="runs-h"'))
+        faqs = self.faqpages(html)
+        self.assertEqual(len(faqs), 1)
+        names = [q["name"] for q in faqs[0]["mainEntity"]]
+        self.assertEqual(names[0], "2027 清明連假是哪幾天？")
+        self.assertEqual(len(names), len(set(names)))
+        self.assertIn("<h3>2027 清明連假是哪幾天？</h3>", html)
+        self.assertLess(html.index('<section class="card faq"'), html.index("<h3>2027 清明連假是哪幾天？</h3>"))
+        self.assertEqual(html[html.index('<section class="card faq"'):].count("<h3>"), 12)
+
+    def test_zh_faq_screen_text_matches_json_ld(self):
+        html = self.files["2027/index.html"]
+        q = self.faqpages(html)[0]["mainEntity"][0]
+        self.assertIn(f"<h3>{q['name']}</h3><p>{gp.esc(q['acceptedAnswer']['text'])}</p>", html)
+        self.assertIn("4 月 3 日（週六）", q["acceptedAnswer"]["text"])
+        self.assertIn("4 月 6 日（週二）", q["acceptedAnswer"]["text"])
+
+    def test_title_description_keep_lunar_new_year_and_add_qingming(self):
+        html = self.files["2027/index.html"]
+        title = re.search(r"<title>(.*?)</title>", html).group(1)
+        desc = re.search(r'<meta name="description"\s+content="([^"]*)"', html).group(1)
+        self.assertTrue(title.startswith("2027 連假・國定假日・116 年行事曆｜2027 春節連假 2/4–2/10 放 7 天"))
+        self.assertIn("2027 清明連假 4/3–4/6 放 4 天", title)
+        self.assertIn("2027 清明連假 4/3–4/6 共 4 天，請 3 天連休 9 天", desc)
+        self.assertIn("過年放幾天", desc)
+
+    def test_calendar_pages_link_to_anchor(self):
+        zh = self.files["2027/calendar/index.html"]
+        self.assertIn('href="/2027/#qingming"', zh)
+        self.assertIn("2027 清明連假是哪幾天？", zh)
+        self.assertNotIn('id="qingming"', zh)
+        en = self.files["en/2027/calendar/index.html"]
+        self.assertIn('href="/en/2027/#qingming"', en)
+        self.assertNotIn('id="qingming"', en)
+        self.assertEqual(len(self.faqpages(zh)), 1)
+        self.assertEqual(len(self.faqpages(en)), 1)
+
+    def test_english_hub_has_anchor_table_and_first_faq(self):
+        html = self.files["en/2027/index.html"]
+        self.assertEqual(html.count('id="qingming"'), 1)
+        block = re.search(r'<section class="card answer" id="qingming".*?</section>', html, re.S).group(0)
+        self.assertIn("<table", block)
+        self.assertIn('href="/2027/#qingming"', block)
+        names = [q["name"] for q in self.faqpages(html)[0]["mainEntity"]]
+        self.assertEqual(names[0], "When is the Tomb Sweeping Day (Qingming) holiday in Taiwan in 2027?")
+        self.assertIn('href="/en/2027/#qingming"', self.files["2027/index.html"])
+
+    def test_2026_pages_and_year_without_qingming_unchanged(self):
+        for path in ("2026/index.html", "2026/calendar/index.html", "en/2026/index.html", "en/2026/calendar/index.html"):
+            html = self.files[path]
+            self.assertNotIn('id="qingming"', html, path)
+            self.assertNotIn("qm-table", html, path)
+            self.assertNotIn("qingming-link", html, path)
+        names = [q["name"] for q in self.faqpages(self.files["2026/index.html"])[0]["mainEntity"]]
+        self.assertNotIn("2026 清明連假是哪幾天？", names)
+        self.assertEqual(len(names), 8)
+        self.assertIsNone(gp.qingming_info(gp.build_year(2026, self.loaded)))
+        ym = dict(self.ym, runs=[r for r in self.ym["runs"] if not r["slug"].startswith("tomb-sweeping")])
+        self.assertEqual(gp.render_qingming_answer(ym, "/en/2027/"), "")
+        self.assertIsNone(gp.qingming_faq(ym))
+        self.assertEqual(gp.qingming_teaser(ym), "")
+
+    def test_sitemap_has_no_new_urls(self):
+        locs = re.findall(r"<loc>(.*?)</loc>", self.files["sitemap.xml"])
+        self.assertEqual(len(locs), len(set(locs)))
+        self.assertFalse(any("qingming" in u for u in locs))
+
+
 class LeaveGuide(unittest.TestCase):
     """2027 中文年曆頁的「連假請假攻略」：數字來自資料與引擎，只出現在中文 2027 年曆頁。"""
 

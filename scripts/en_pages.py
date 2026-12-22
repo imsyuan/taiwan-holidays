@@ -194,7 +194,9 @@ def makeup_sentence(gp, ym, since):
 def hub_faqs(gp, ym, since):
     y = ym["year"]
     runs = ym["runs"]
-    faqs = [(
+    qm = qingming_faq(gp, ym)
+    faqs = [qm] if qm else []  # "When is Tomb Sweeping Day" goes first
+    faqs += [(
         f"How many public holidays does Taiwan have in {y}?",
         f"The official calendar lists {len(ym['holidays'])} holiday entries for {y}, including {ym['buja_count']} "
         f"compensatory days off and {ym['weekend_holiday_count']} holidays that fall on a Saturday or Sunday. "
@@ -242,7 +244,7 @@ def hub_faqs(gp, ym, since):
         f"{gp.CDN}/{y}/calendar-en.json (full-year calendar). AI agents can use the MCP server {gp.MCP_ENDPOINT} "
         f"to count workdays and plan leave.",
     ))
-    return faqs[:8 if not new_lny else 12]
+    return faqs[:(12 if new_lny else 8) + (1 if qm else 0)]
 
 
 def run_makeup_text(gp, ym, run):
@@ -344,6 +346,102 @@ def render_lny_answer(gp, ym, zh_href):
 </ul>
 <p class="note">This is the government office calendar (DGPA, Executive Yuan); private employers follow the Labor Standards Act and their own policy. <a href="{en_path(y, run['slug'])}">Day-by-day table and leave plans</a> · <a href="{zh_href}" hreflang="zh-TW">中文</a> · <a href="/en/">Back to the home page</a></p>
 </section>"""
+
+
+def qingming_day_labels(gp, run):
+    """Day by day: [(date, label)]; days without a holiday name are weekend days."""
+    return [(gp.parse_compact(e["date"]), holiday_en(e["description"]) if e["description"] else "weekend") for e in run["entries"]]
+
+
+def qingming_buja_text(gp, run):
+    """Why the break is extended (computed from the data); None when there is no compensatory day."""
+    buja = [gp.parse_compact(e["date"]) for e in run["entries"] if e["description"] == "補假"]
+    if not buja:
+        return None
+    on_weekend = [e for e in run["entries"]
+                  if e["description"] and e["description"] != "補假" and gp.parse_compact(e["date"]).weekday() >= 5]
+    if on_weekend:
+        names = ", ".join(f"{holiday_en(e['description'])} on {mdw(gp.parse_compact(e['date']))}" for e in on_weekend)
+        return (f"{names} {'falls' if len(on_weekend) == 1 else 'fall'} on the weekend, so the government gives a compensatory day off on "
+                f"{', '.join(mdw(d) for d in buja)}.")
+    return f"The government gives a compensatory day off on {', '.join(mdw(d) for d in buja)}; it is an official day off."
+
+
+def qingming_faq(gp, ym):
+    """First FAQ of the year page: when is the Tomb Sweeping Day holiday. None when the year has no such break."""
+    run = gp.qingming_info(ym)
+    if not run:
+        return None
+    y = ym["year"]
+    days = ", ".join(f"{mdw(d)} {label}" for d, label in qingming_day_labels(gp, run))
+    a = (f"The Tomb Sweeping Day (Qingming) holiday in Taiwan in {y} runs from {long_date(run['start'])} to {long_date(run['end'])}, "
+         f"{run['length']} days in a row: {days}. Work resumes on {mdw(run['end'] + timedelta(days=1))}. ")
+    buja = qingming_buja_text(gp, run)
+    if buja:
+        a += buja + " "
+    a += f"Make-up workdays: {run_makeup_text(gp, ym, run)} "
+    plans = lny_plans(gp, run)
+    if plans:
+        a += "Leave plans: " + " ".join(f"{label}: {plan_sentence(gp, p)}." for label, p in plans) + " "
+    a += "This is the government office calendar; private employers follow the Labor Standards Act and their own policy."
+    return (f"When is the Tomb Sweeping Day (Qingming) holiday in Taiwan in {y}?", a)
+
+
+def render_qingming_answer(gp, ym, zh_href):
+    """Answer block with a date and leave table; empty string when the year has no Tomb Sweeping Day break."""
+    run = gp.qingming_info(ym)
+    if not run:
+        return ""
+    y = ym["year"]
+    days = ", ".join(f"{tt(gp, d)} {gp.esc(label)}" for d, label in qingming_day_labels(gp, run))
+    lead = (f"Taiwan's Tomb Sweeping Day (Qingming) holiday in {y} is <b>{run['length']} days in a row</b>, from "
+            f"{tt(gp, run['start'], long_date(run['start']))} to {tt(gp, run['end'], long_date(run['end']))}: {days}. "
+            f"Work resumes on {tt(gp, run['end'] + timedelta(days=1))}.")
+    rows = [(f'<tr><th scope="row" data-label="Plan">No leave</th><td data-label="Leave days">—</td>'
+             f'<td data-label="Days of leave"><b>0</b></td><td class="leave-days" data-label="Days off in a row"><b>{run["length"]}</b></td>'
+             f'<td data-label="From – to">{tt(gp, run["start"])}–{tt(gp, run["end"])}</td></tr>')]
+    for label, p in lny_plans(gp, run):
+        leave = [gp.iso_to_date(x) for x in p["leaveDates"]]
+        s, e = gp.iso_to_date(p["offRange"]["start"]), gp.iso_to_date(p["offRange"]["end"])
+        rows.append(f'<tr><th scope="row" data-label="Plan">{gp.esc(label)}</th>'
+                    f'<td data-label="Leave days">{", ".join(tt(gp, d) for d in leave)}</td>'
+                    f'<td data-label="Days of leave"><b>{p["leaveSpent"]}</b></td>'
+                    f'<td class="leave-days" data-label="Days off in a row"><b>{p["totalDaysOff"]}</b></td>'
+                    f'<td data-label="From – to">{tt(gp, s)}–{tt(gp, e)}</td></tr>')
+    items = []
+    buja = qingming_buja_text(gp, run)
+    if buja:
+        items.append(f"<li><b>Compensatory day off:</b> {gp.esc(buja)}</li>")
+    items.append(f"<li><b>Make-up workdays:</b> {gp.esc(run_makeup_text(gp, ym, run))}</li>")
+    return f"""<section class="card answer" id="{gp.QINGMING_ID}" aria-labelledby="qingming-h">
+<h2 id="qingming-h">When is Tomb Sweeping Day {y} in Taiwan? {run['length']} days off, {span(run['start'], run['end'])}</h2>
+<p class="answer-lead">{lead}</p>
+<div class="table-wrap"><table class="qm-table">
+<caption>Tomb Sweeping Day {y}: how many days of leave for how many days off</caption>
+<thead><tr><th scope="col">Plan</th><th scope="col">Leave days</th><th scope="col">Days of leave</th><th scope="col">Days off in a row</th><th scope="col">From – to</th></tr></thead>
+<tbody>
+{chr(10).join(rows)}
+</tbody></table></div>
+<ul>
+{chr(10).join(items)}
+</ul>
+<p class="note">This is the government office calendar (DGPA, Executive Yuan); private employers follow the Labor Standards Act and their own policy. <a href="{en_path(y, run['slug'])}">Day-by-day table and leave plans</a> · <a href="{zh_href}" hreflang="zh-TW">中文</a> · <a href="/en/">Back to the home page</a></p>
+</section>"""
+
+
+def qingming_teaser(gp, ym):
+    """One line for the calendar page, linking to the year page's #qingming answer; empty string without the break."""
+    run = gp.qingming_info(ym)
+    if not run:
+        return ""
+    y = ym["year"]
+    plans = lny_plans(gp, run)
+    plan = ""
+    if plans:
+        p = plans[0][1]
+        plan = f" Take {plural(p['leaveSpent'], 'day')} of leave for {p['totalDaysOff']} days off in a row."
+    return (f'<p class="note qingming-link"><b>Tomb Sweeping Day (Qingming):</b> {span(run["start"], run["end"])} ({run["length"]} days).{plan} '
+            f'<a href="{en_path(y)}#{gp.QINGMING_ID}">When is Tomb Sweeping Day {y} in Taiwan? Dates and leave table</a></p>')
 
 
 def run_faqs(gp, ym, run, idx):
@@ -448,6 +546,7 @@ def render_hub(gp, ym, years, since):
     lg = ym["longest"]
     canonical = f"{gp.SITE}{en_path(y)}"
     lny = gp.lny_info(ym)
+    qm = gp.qingming_info(ym)
     if lny:
         lr = lny["run"]
         title = (f"Taiwan Public Holidays {y} – Lunar New Year {span(lr['start'], lr['end'])} ({lr['length']} Days Off), "
@@ -456,6 +555,8 @@ def render_hub(gp, ym, years, since):
         title = f"Taiwan Public Holidays {y} – Long Weekends, Make-up Workdays & Leave Planner｜{gp.SITE_NAME}"
     lg_text = f", the longest being the {run_en(lg)[0]} ({span(lg['start'], lg['end'])}, {lg['length']} days)" if lg else ""
     lny_text = (f"Lunar New Year {y} is {lny['run']['length']} days off ({span(lny['run']['start'], lny['run']['end'])}). " if lny else "")
+    if qm:
+        lny_text += f"Tomb Sweeping Day {y} is {qm['length']} days off ({span(qm['start'], qm['end'])}). "
     description = (f"Taiwan public holidays {y}: {lny_text}{len(ym['holidays'])} official holiday entries, {len(runs)} long weekends{lg_text}. "
                    f"{'No make-up workdays' if not ym['makeup'] else plural(len(ym['makeup']), 'make-up workday')} in {y}. "
                    f"Holiday table, leave-planning tips, FAQ and free JSON API.")
@@ -481,12 +582,15 @@ def render_hub(gp, ym, years, since):
         ],
     }
     ld = "\n".join([gp.json_ld(gp.breadcrumb_ld(crumbs)), gp.json_ld(gp.faq_ld(faqs)), gp.json_ld(dataset)])
-    out = [head(gp, title, description, canonical, "website", ld, year=y, extra=gp.ANSWER_STYLE if lny else ""), header(gp, years, y)]
+    out = [head(gp, title, description, canonical, "website", ld, year=y, extra=(gp.ANSWER_STYLE if (lny or qm) else "") + (gp.QINGMING_STYLE_EN if qm else "")), header(gp, years, y)]
     out.append(crumbs_html(gp, [(n, u.replace(gp.SITE, "")) for n, u in crumbs]))
     out.append(f"<h1>Taiwan Public Holidays {y}: Long Weekends and Leave Planner</h1>")
     lny_block = render_lny_answer(gp, ym, zh_counterpart(y) + "#lunar-new-year")
     if lny_block:
         out.append(lny_block)
+    qm_block = render_qingming_answer(gp, ym, zh_counterpart(y) + f"#{gp.QINGMING_ID}")
+    if qm_block:
+        out.append(qm_block)
 
     lg_sentence = (f"The longest break is the <a href=\"{en_path(y, lg['slug'])}\">{gp.esc(run_en(lg)[0])}</a> "
                    f"({tt(gp, lg['start'])} to {tt(gp, lg['end'])}, {lg['length']} days in a row)." if lg

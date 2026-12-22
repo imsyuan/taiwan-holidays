@@ -525,6 +525,10 @@ def render_poster_page(gp, year, calendar, holidays, years, lang, ym=None, since
     if ym and lny:
         lny_answer = "    " + (gp.render_lny_answer(ym, gp.en_pages.en_path(year) + "#lunar-new-year") if zh
                                else gp.en_pages.render_lny_answer(gp, ym, f"/{year}/#lunar-new-year")) + "\n"
+    if ym:  # 清明連假：一行摘要＋連到年度頁 #qingming 的內鏈（沒有清明連假時為空）
+        qm_link = gp.qingming_teaser(ym) if zh else gp.en_pages.qingming_teaser(gp, ym)
+        if qm_link:
+            lny_answer += "    " + qm_link + "\n"
     body = f"""    {gp.breadcrumb_html(crumbs)}
     <h1>{esc(h1)}</h1>
 {lny_answer}    <p class="lead">{esc(lead)}</p>
