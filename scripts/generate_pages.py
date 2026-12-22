@@ -996,10 +996,127 @@ def leave_guide(ym):
     return {"html": render_leave_guide_section(ym, rows), "faqs": leave_guide_faqs(ym, rows), "rows": rows}
 
 
+# ---------------------------------------------------------------------------
+# 清明連假直接答案（年度頁頂部的表格式答案、FAQ 第一題，年曆頁的內鏈）
+# ---------------------------------------------------------------------------
+
+# 清明答案區塊、FAQ 與 title／description 的清明句型只用在這個年度（含）以後；更早的年度維持原本的頁面。
+QINGMING_ANSWER_FROM_YEAR = 2027
+QINGMING_ID = "qingming"
+
+# 表格在手機上改成一列一張卡片，規則與請假攻略表相同，只換 class 名稱
+QINGMING_STYLE = LEAVE_STYLE.replace(".leave-table", ".qm-table")
+QINGMING_STYLE_EN = QINGMING_STYLE.replace('"："', '": "')
+
+
+def qingming_info(ym):
+    """清明連假（含兒童節）；年度早於 QINGMING_ANSWER_FROM_YEAR 或該年沒有清明連假時回傳 None。"""
+    if ym["year"] < QINGMING_ANSWER_FROM_YEAR:
+        return None
+    return next((r for r in ym["runs"] if r["slug"].startswith("tomb-sweeping")), None)
+
+
+def qingming_day_labels(run):
+    """連假逐日：[(日期, 說明)]；沒有假日名稱的日子是週末。"""
+    return [(parse_compact(e["date"]), e["description"] or "週末") for e in run["entries"]]
+
+
+def qingming_buja_text(run):
+    """補假的來由（只用資料算：哪個假日落在週末、補在哪天）；沒有補假時回傳 None。"""
+    buja = [parse_compact(e["date"]) for e in run["entries"] if e["description"] == "補假"]
+    if not buja:
+        return None
+    on_weekend = [e for e in run["entries"]
+                  if e["description"] and e["description"] != "補假" and parse_compact(e["date"]).weekday() >= 5]
+    if on_weekend:
+        names = "、".join(f"{mdw(parse_compact(e['date']))}{e['description']}" for e in on_weekend)
+        return f"{names}落在週末，政府在 {join_dates(buja)} 補假。"
+    return f"政府在 {join_dates(buja)} 補假，這天是正式放假日。"
+
+
+def qingming_faq(ym):
+    """FAQ 第一題：「{年} 清明連假是哪幾天？」；沒有清明連假時回傳 None。"""
+    run = qingming_info(ym)
+    if not run:
+        return None
+    y = ym["year"]
+    days = "、".join(f"{mdw(d)}{label}" for d, label in qingming_day_labels(run))
+    a = (f"{y} 清明連假是 {long_date(run['start'])} 至 {long_date(run['end'])}，連放 {run['length']} 天：{days}。"
+         f"{mdw(run['end'] + timedelta(days=1))} 恢復上班。")
+    buja = qingming_buja_text(run)
+    if buja:
+        a += buja
+    a += f"補班：{run_makeup_text(ym, run)}"
+    plans = lny_plan_sentences(run)
+    if plans:
+        a += "請假：" + "；".join(f"{label}：{plan_sentence(p)}" for label, p in plans) + "。"
+    a += "以上是政府行政機關辦公日曆；民間企業依勞動基準法與公司規定，放假天數以雇主公告為準。"
+    return (f"{y} 清明連假是哪幾天？", a)
+
+
+def render_qingming_answer(ym, en_href):
+    """年度頁的清明連假直接答案（日期、放幾天、請幾天可連休幾天）；沒有清明連假時回傳空字串。"""
+    run = qingming_info(ym)
+    if not run:
+        return ""
+    y = ym["year"]
+    span = date_span(run["start"], run["end"])
+    days = "、".join(f"{time_tag(d)}{esc(label)}" for d, label in qingming_day_labels(run))
+    lead = (f"{y} 年清明連假連放 <b>{run['length']} 天</b>，從 {time_tag(run['start'])} 放到 {time_tag(run['end'])}：{days}。"
+            f"{time_tag(run['end'] + timedelta(days=1))} 恢復上班。")
+    rows = [(f'<tr><th scope="row" data-label="請法">不請假</th><td data-label="請假日期">—</td>'
+             f'<td data-label="請幾天"><b>0 天</b></td><td class="leave-days" data-label="連休幾天"><b>{run["length"]} 天</b></td>'
+             f'<td data-label="連休區間">{time_tag(run["start"])}–{time_tag(run["end"])}</td></tr>')]
+    for label, p in lny_plan_sentences(run):
+        leave = [iso_to_date(x) for x in p["leaveDates"]]
+        s, e = iso_to_date(p["offRange"]["start"]), iso_to_date(p["offRange"]["end"])
+        rows.append(f'<tr><th scope="row" data-label="請法">{esc(label)}</th>'
+                    f'<td data-label="請假日期">{fmt_leave_dates(leave, y)}</td>'
+                    f'<td data-label="請幾天"><b>{p["leaveSpent"]} 天</b></td>'
+                    f'<td class="leave-days" data-label="連休幾天"><b>{p["totalDaysOff"]} 天</b></td>'
+                    f'<td data-label="連休區間">{time_tag(s)}–{time_tag(e)}</td></tr>')
+    items = []
+    buja = qingming_buja_text(run)
+    if buja:
+        items.append(f"<li><b>補假：</b>{esc(buja)}</li>")
+    items.append(f"<li><b>補班：</b>{esc(run_makeup_text(ym, run))}</li>")
+    return f"""<section class="card answer" id="{QINGMING_ID}" aria-labelledby="qingming-h">
+<h2 id="qingming-h">{y} 清明連假是哪幾天？{esc(span)} 放 {run['length']} 天</h2>
+<p class="answer-lead">{lead}</p>
+<div class="table-wrap"><table class="qm-table">
+<caption>{y} 清明連假：請幾天假可以連休幾天</caption>
+<thead><tr><th scope="col">請法</th><th scope="col">請假日期</th><th scope="col">請幾天</th><th scope="col">連休幾天</th><th scope="col">連休區間</th></tr></thead>
+<tbody>
+{chr(10).join(rows)}
+</tbody></table></div>
+<ul>
+{chr(10).join(items)}
+</ul>
+<p class="note">以上是政府行政機關辦公日曆（行政院人事行政總處）；民間企業依勞動基準法與公司規定，放假天數以雇主公告為準。
+<a href="{run_url(y, run)}">{y} 清明連假完整請假攻略與逐日表</a>・<a href="{en_href}" hreflang="en">Tomb Sweeping Day {y} (English)</a>・<a href="/">回首頁互動行事曆</a></p>
+</section>"""
+
+
+def qingming_teaser(ym):
+    """年曆頁用的一行摘要與連到年度頁 #qingming 的連結；沒有清明連假時回傳空字串。"""
+    run = qingming_info(ym)
+    if not run:
+        return ""
+    y = ym["year"]
+    best = (lny_plan_sentences(run) or [(None, None)])[0][1]
+    plan = ""
+    if best:
+        plan = f"請 {best['leaveSpent']} 天可連休 {best['totalDaysOff']} 天。"
+    return (f'<p class="note qingming-link"><b>清明連假：</b>{esc(date_span(run["start"], run["end"]))}（{run["length"]} 天），{plan}'
+            f'<a href="/{y}/#{QINGMING_ID}">{y} 清明連假是哪幾天？日期與請假對照表</a></p>')
+
+
 def hub_faqs(ym, since):
     y = ym["year"]
     runs = ym["runs"]
-    faqs = [f for f in (faq_runs(ym), faq_longest(ym)) if f]
+    qm = qingming_faq(ym)
+    faqs = [qm] if qm else []  # 清明連假是哪幾天？放第一題
+    faqs += [f for f in (faq_runs(ym), faq_longest(ym)) if f]
     faqs.append(faq_total(ym))
     new_lny = lny_faqs(ym)
     if new_lny:
@@ -1038,7 +1155,7 @@ def hub_faqs(ym, since):
         f"{CDN}/{y}/makeup-workdays.json（補班日）、{CDN}/{y}.json（全年逐日）；"
         f"AI agent 可透過 MCP server {MCP_ENDPOINT} 計算工作日與請假方案。",
     ))
-    return faqs[:8 if not new_lny else 12]
+    return faqs[:(12 if new_lny else 8) + (1 if qm else 0)]
 
 
 def render_hub(ym, years, all_loaded, since):
@@ -1048,6 +1165,7 @@ def render_hub(ym, years, all_loaded, since):
     canonical = f"{SITE}/{y}/"
     roc = poster.roc_year(y)
     lny = lny_info(ym)
+    qm = qingming_info(ym)
     desc_runs = f"{len(runs)} 個 3 天以上連假" if runs else "沒有 3 天以上的連假"
     desc_long = f"，最長是{lg['name']} {date_span(lg['start'], lg['end'])} 共 {lg['length']} 天" if lg else ""
     desc_makeup = "沒有補班日" if not ym["makeup"] else f"補班 {len(ym['makeup'])} 天"
@@ -1056,9 +1174,13 @@ def render_hub(ym, years, all_loaded, since):
         lny_span = date_span(lny_run["start"], lny_run["end"])
         lny_makeup = "春節前後不用補班；" if not any(
             lny_run["start"] - timedelta(days=14) <= d <= lny_run["end"] + timedelta(days=14) for d in ym["makeup_dates"]) else ""
-        title = f"{y} 連假・國定假日・{roc} 年行事曆｜{y} 春節連假 {lny_span} 放 {lny_run['length']} 天｜{SITE_NAME}"
+        qm_title = f"、{y} 清明連假 {date_span(qm['start'], qm['end'])} 放 {qm['length']} 天" if qm else ""
+        qm_best = lny_plan_sentences(qm)[:1] if qm else []
+        qm_desc = (f"{y} 清明連假 {date_span(qm['start'], qm['end'])} 共 {qm['length']} 天"
+                   + (f"，請 {qm_best[0][1]['leaveSpent']} 天連休 {qm_best[0][1]['totalDaysOff']} 天" if qm_best else "") + "；") if qm else ""
+        title = f"{y} 連假・國定假日・{roc} 年行事曆｜{y} 春節連假 {lny_span} 放 {lny_run['length']} 天{qm_title}｜{SITE_NAME}"
         description = (f"{y} 連假一次看：{y} 春節連假（過年放幾天）{lny_span} 共 {lny_run['length']} 天，{lny_makeup}"
-                       f"全年 {desc_runs}。{y} 年（民國 {roc} 年）國定假日 {len(ym['holidays'])} 筆放假紀錄、{desc_makeup}。"
+                       f"{qm_desc}全年 {desc_runs}。{y} 年（民國 {roc} 年）國定假日 {len(ym['holidays'])} 筆放假紀錄、{desc_makeup}。"
                        f"附全年假期表、請假攻略與 JSON API。")
     else:
         title = f"{y} 連假・國定假日・{roc} 年行事曆與請假攻略｜{SITE_NAME}"
@@ -1095,7 +1217,7 @@ def render_hub(ym, years, all_loaded, since):
     ld = "\n".join([json_ld(breadcrumb_ld(crumbs)), json_ld(faq_ld(faqs)), json_ld(dataset)])
     extra_head = (en_pages.alternates(sys.modules[__name__], y)
                   + f'    <link rel="alternate" type="application/json" href="/data/{y}/holidays.json" title="{y} 國定假日 JSON">\n'
-                  + (ANSWER_STYLE if lny else ""))
+                  + (ANSWER_STYLE if (lny or qm) else "") + (QINGMING_STYLE if qm else ""))
 
     out = [page_head(title, description, canonical, "website", ld, extra_head), site_header(years, y, en_pages.en_path(y))]
     out.append(breadcrumb_html([(n, u.replace(SITE, "")) for n, u in crumbs]))
@@ -1103,6 +1225,9 @@ def render_hub(ym, years, all_loaded, since):
     lny_block = render_lny_answer(ym, en_pages.en_path(y) + "#lunar-new-year")
     if lny_block:
         out.append(lny_block)
+    qm_block = render_qingming_answer(ym, en_pages.en_path(y) + f"#{QINGMING_ID}")
+    if qm_block:
+        out.append(qm_block)
 
     # ---- 總覽 ----
     if runs:
