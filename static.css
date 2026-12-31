@@ -471,3 +471,22 @@ tr.is-leave {
 .site-footer p {
   margin-bottom: 0.4rem;
 }
+
+/* "Is today a public holiday in Taiwan?" direct answer */
+.today-answer { border-left: 4px solid var(--border); }
+.today-answer[data-state="off"] { border-left-color: var(--accent); }
+.today-answer[data-state="work"],
+.today-answer[data-state="makeup"] { border-left-color: var(--primary); }
+.today-answer-now { margin: 0 0 0.25rem; line-height: 1.6; color: var(--text); }
+.today-verdict { display: block; font-size: 1.25rem; line-height: 1.35; }
+.today-answer[data-state="off"] .today-verdict { color: var(--accent); }
+.today-answer[data-state="work"] .today-verdict,
+.today-answer[data-state="makeup"] .today-verdict { color: var(--primary); }
+.today-answer-next { margin: 0.15rem 0 0.5rem; font-weight: 600; color: var(--text); }
+.today-upcoming-title { margin: 0.7rem 0 0.25rem; font-size: 0.85rem; font-weight: 700; color: var(--muted); }
+.today-upcoming { list-style: none; margin: 0 0 0.5rem; padding: 0; display: grid; gap: 0.2rem; font-size: 0.95rem; }
+.today-upcoming li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 0.6rem; padding: 0.2rem 0.4rem; border-radius: 0.4rem; }
+.today-upcoming li[hidden] { display: none; }
+.today-upcoming li.is-now { background: var(--accent-bg); }
+.today-item-name { font-weight: 600; }
+.today-item-dates { color: var(--muted); }

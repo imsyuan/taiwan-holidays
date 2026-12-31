@@ -10,7 +10,7 @@ A static website + JSON data feed of Taiwan public holidays (國定假日), make
 
 Three layers, loosely coupled through the `data/` directory:
 
-1. **Data generation** — `scripts/update_calendar.py` pulls the government open-data calendar CSV (data.gov.tw dataset 14718), normalizes it, enriches each day with lunar info, and writes five JSON shapes per year (see Data formats below). This is the source of truth for everything under `data/`. Run by the `update-calendar.yml` GitHub Action monthly.
+1. **Data generation** — `scripts/update_calendar.py` pulls the government open-data calendar CSV (data.gov.tw dataset 14718), normalizes it, enriches each day with lunar info, and writes five JSON shapes per year (see Data formats below). This is the source of truth for everything under `data/`. Run by the `update-calendar.yml` GitHub Action weekly (every Monday).
 2. **Static frontend** — `index.html` + `app.js` + `style.css`. `app.js` is a single IIFE on `DOMContentLoaded` that fetches a year's JSON, renders a 12-month calendar grid, and derives continuous-holiday runs and leave strategies client-side. `api.html` is a docs page that fetches `README.md` from GitHub raw and renders it with `marked`.
 3. **Deployment** — `deploy-pages.yml` uploads the whole repo to GitHub Pages on every push to `main`. `wrangler.jsonc` also configures a Cloudflare Workers static-assets deploy of the repo root (alternate host).
 

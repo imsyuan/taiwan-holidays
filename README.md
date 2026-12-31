@@ -150,7 +150,7 @@ npm run dev          # wrangler dev，本地端點 http://localhost:8799/mcp
 npm run deploy       # 部署到 Cloudflare（需登入；CI 用 CLOUDFLARE_API_TOKEN）
 ```
 
-資料每月更新或 `mcp/` 有改動時，GitHub Action 會自動重新部署。完整工具契約與連線說明見 [`mcp/README.md`](mcp/README.md)。
+資料每週更新或 `mcp/` 有改動時，GitHub Action 會自動重新部署。完整工具契約與連線說明見 [`mcp/README.md`](mcp/README.md)。
 
 ## 📊 資料格式
 

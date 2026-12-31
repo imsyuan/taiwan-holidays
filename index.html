@@ -29,7 +29,7 @@
 
     <title>台灣國定假日行事曆・2027 連假與請假攻略｜Taiwan Holidays</title>
     <meta name="description"
-        content="台灣國定假日行事曆：2027 連假、補班日、農民曆與請假攻略（怎麼請最划算）一次查。提供免費 JSON API 與給 AI agent 使用的 MCP server，資料每月自動同步政府開放資料。">
+        content="今天台灣放假嗎？台灣國定假日行事曆：2027 連假、補班日、農民曆與請假攻略一次查。免費 JSON API 與 AI agent 用的 MCP server，資料每週同步政府開放資料。">
 
     <!-- Favicon -->
     <link rel="icon" type="image/png" href="img/favicon.png">
@@ -67,7 +67,7 @@
     <link
         href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700&family=Outfit:wght@400;500;600;700&display=swap"
         rel="stylesheet">
-    <link rel="stylesheet" href="style.css?v=11">
+    <link rel="stylesheet" href="style.css?v=12">
     <!-- GitHub Star 按鈕與版本徽章（自包含樣式，避免與 style.css 待調整項目衝突；顏色走 style.css 的 token，深色才會跟著換）-->
     <style>
         .gh-star-btn {
@@ -148,7 +148,7 @@
             {
                 "@type": "Dataset",
                 "name": "Taiwan Public Holidays Dataset",
-                "description": "台灣國定假日、補班日與農民曆資料，每月自動同步政府開放資料，涵蓋 2017–2027 年。",
+                "description": "台灣國定假日、補班日與農民曆資料，每週自動同步政府開放資料，涵蓋 2017–2027 年。",
                 "url": "https://tw-holidays.gooliya.com/api",
                 "license": "https://github.com/imsyuan/taiwan-holidays/blob/main/LICENSE",
                 "creator": { "@id": "https://tw-holidays.gooliya.com/#organization" },
@@ -180,6 +180,22 @@
       "@context": "https://schema.org",
       "@type": "FAQPage",
       "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "今天台灣放假嗎？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "要看你查的那一天：台灣的放假日是每週六、週日，加上政府公告的國定假日與補假；補班日即使落在週末也要上班。本頁最上方會依台灣時間（UTC+8）自動顯示「今天」是否放假，並列出接下來的假日日期與天數。也可以看 2026、2027 年的連假總覽，或用 JSON API、MCP server 查任何一天是不是工作日。以上依行政院人事行政總處辦公日曆，民間公司以雇主公告為準。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "2027 元旦連假是哪幾天？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "2027 元旦連假：1/1（五）至 1/3（日），共 3 天。每天：1/1（五）開國紀念日、1/2（六）週末、1/3（日）週末。1/4（一） 恢復上班。請假：請 5 天（1/4（一）、1/5（二）、1/6（三）、1/7（四）、1/8（五）），可從 1/1（五） 連休到 1/10（日），共 10 天。以上是政府行政機關辦公日曆；民間企業依勞動基準法與公司規定，放假天數以雇主公告為準。"
+          }
+        },
         {
           "@type": "Question",
           "name": "2027 年台灣有幾天國定假日？",
@@ -217,7 +233,7 @@
           "name": "這份假日資料多久更新一次、來源是哪裡？",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "資料每月透過 GitHub Actions 自動從中華民國行政院人事行政總處的政府開放資料（data.gov.tw）同步，並提供 JSON API 供程式串接，不是人工維護的靜態清單。"
+            "text": "資料每週透過 GitHub Actions 自動從中華民國行政院人事行政總處的政府開放資料（data.gov.tw）同步，並提供 JSON API 供程式串接，不是人工維護的靜態清單。"
           }
         },
         {
@@ -330,6 +346,25 @@
                 </nav>
             </div>
         </header>
+
+        <!-- 今天台灣放假嗎？直接答案：清單由 scripts/generate_pages.py 依 data/ 產生，「今天」那一句由 today-answer.js 依台灣時間即時填入 -->
+        <!-- today-answer:begin -->
+        <section id="todayAnswer" class="today-answer glass-panel max-w-7xl" data-lang="zh" data-state="unknown" aria-labelledby="todayAnswerTitle">
+        <h2 id="todayAnswerTitle" class="font-outfit text-xl font-bold text-slate-900">今天台灣放假嗎？</h2>
+        <p id="todayAnswerNow" class="today-answer-now font-noto" aria-live="polite">今天放不放假，頁面載入後會依台灣時間自動顯示在這裡；也可以直接對照下方的日期。</p>
+        <p id="todayAnswerNext" class="today-answer-next font-noto" hidden></p>
+        <p class="today-upcoming-title font-noto">接下來的假日與連假（依政府辦公日曆）</p>
+        <ul id="todayUpcoming" class="today-upcoming font-noto">
+        <li data-start="2027-01-01" data-end="2027-01-03" data-name="元旦連假" data-days="3"><span class="today-item-name"><a href="/2027/new-year/">元旦連假</a></span><span class="today-item-dates"><time datetime="2027-01-01">2027/1/1（五）</time>–<time datetime="2027-01-03">1/3（日）</time>，連放 3 天</span></li>
+        <li data-start="2027-02-04" data-end="2027-02-10" data-name="春節連假" data-days="7"><span class="today-item-name"><a href="/2027/lunar-new-year/">春節連假</a></span><span class="today-item-dates"><time datetime="2027-02-04">2027/2/4（四）</time>–<time datetime="2027-02-10">2/10（三）</time>，連放 7 天</span></li>
+        <li data-start="2027-02-27" data-end="2027-03-01" data-name="二二八和平紀念日連假" data-days="3"><span class="today-item-name"><a href="/2027/peace-memorial-day/">二二八和平紀念日連假</a></span><span class="today-item-dates"><time datetime="2027-02-27">2027/2/27（六）</time>–<time datetime="2027-03-01">3/1（一）</time>，連放 3 天</span></li>
+        <li data-start="2027-04-03" data-end="2027-04-06" data-name="清明連假" data-days="4"><span class="today-item-name"><a href="/2027/tomb-sweeping/">清明連假</a></span><span class="today-item-dates"><time datetime="2027-04-03">2027/4/3（六）</time>–<time datetime="2027-04-06">4/6（二）</time>，連放 4 天</span></li>
+        <li data-start="2027-04-30" data-end="2027-05-02" data-name="勞動節連假" data-days="3"><span class="today-item-name"><a href="/2027/labor-day/">勞動節連假</a></span><span class="today-item-dates"><time datetime="2027-04-30">2027/4/30（五）</time>–<time datetime="2027-05-02">5/2（日）</time>，連放 3 天</span></li>
+        </ul>
+        <p class="today-answer-note font-noto">放假＝週六、週日加上政府公告的國定假日與補假（補班日要上班）。<a href="/2026/">2026 年連假總覽</a>、<a href="/2027/">2027 年連假總覽</a>。以上依行政院人事行政總處辦公日曆，民間公司以雇主公告為準。</p>
+        <script src="/today-answer.js?v=1" defer></script>
+        </section>
+        <!-- today-answer:end -->
 
         <!-- Sticky 工具列：只固定年份切換與幾個常用按鈕，手機上約 56px -->
         <div class="toolbar" id="toolbar">
@@ -576,6 +611,14 @@
             <div class="faq-list">
                 <!-- home-faq-html:begin -->
                 <details class="glass-panel faq-item">
+                    <summary class="font-noto font-bold text-slate-900">今天台灣放假嗎？</summary>
+                    <p class="font-noto text-slate-600">要看你查的那一天：台灣的放假日是每週六、週日，加上政府公告的國定假日與補假；補班日即使落在週末也要上班。本頁最上方會依台灣時間（UTC+8）自動顯示「今天」是否放假，並列出接下來的假日日期與天數。也可以看 <a href="/2026/">2026 年連假總覽</a>、<a href="/2027/">2027 年連假總覽</a>，或用 <a href="api.html">JSON API</a>、<a href="#developers">MCP server</a> 查任何一天是不是工作日。以上依行政院人事行政總處辦公日曆，民間公司以雇主公告為準。</p>
+                </details>
+                <details class="glass-panel faq-item">
+                    <summary class="font-noto font-bold text-slate-900">2027 元旦連假是哪幾天？</summary>
+                    <p class="font-noto text-slate-600">2027 元旦連假：1/1（五）至 1/3（日），共 3 天。每天：1/1（五）開國紀念日、1/2（六）週末、1/3（日）週末。1/4（一） 恢復上班。請假：請 5 天（1/4（一）、1/5（二）、1/6（三）、1/7（四）、1/8（五）），可從 1/1（五） 連休到 1/10（日），共 10 天。以上是政府行政機關辦公日曆；民間企業依勞動基準法與公司規定，放假天數以雇主公告為準。</p>
+                </details>
+                <details class="glass-panel faq-item">
                     <summary id="faqHolidaysQ" class="font-noto font-bold text-slate-900">2027 年台灣有幾天國定假日？</summary>
                     <p id="faqHolidaysA" class="font-noto text-slate-600">依政府公告的辦公日曆，2027 年有 24 筆放假紀錄（含 8 天補假，以及 7 個落在週六、週日的假日），全年 365 天中放假 121 天（含週末）、上班 244 天。</p>
                 </details>
@@ -593,7 +636,7 @@
                 </details>
                 <details class="glass-panel faq-item">
                     <summary class="font-noto font-bold text-slate-900">這份假日資料多久更新一次、來源是哪裡？</summary>
-                    <p class="font-noto text-slate-600">資料每月透過 GitHub Actions 自動從中華民國行政院人事行政總處的政府開放資料（data.gov.tw）同步，並提供 JSON API 供程式串接，不是人工維護的靜態清單。</p>
+                    <p class="font-noto text-slate-600">資料每週透過 GitHub Actions 自動從中華民國行政院人事行政總處的政府開放資料（data.gov.tw）同步，並提供 JSON API 供程式串接，不是人工維護的靜態清單。</p>
                 </details>
                 <details class="glass-panel faq-item">
                     <summary class="font-noto font-bold text-slate-900">可以用程式或 AI agent 直接查詢、計算工作日嗎？</summary>
@@ -681,7 +724,7 @@
     <div id="toast" class="toast font-noto" role="status" aria-live="polite"></div>
 
     <script src="https://unpkg.com/lunar-javascript/lunar.js"></script>
-    <script src="app.js?v=5"></script>
+    <script src="app.js?v=6"></script>
 </body>
 
 </html>

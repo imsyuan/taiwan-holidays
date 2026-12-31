@@ -1,6 +1,6 @@
 name: Deploy MCP Worker
 
-# 資料每月更新（update-calendar）auto-merge 進 main，或 mcp/ 本身有改動時，
+# 資料每週更新（update-calendar）auto-merge 進 main，或 mcp/ 本身有改動時，
 # 重新 bundle 最新 data/ 並部署 MCP Worker。資料未變動時不觸發。
 on:
   push:

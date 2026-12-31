@@ -6,6 +6,7 @@
 其餘手寫文字完全不動。
 
     llms.txt        <!-- facts:begin --> ... <!-- facts:end -->          （精簡版）
+    llms.txt        <!-- api:begin --> ... <!-- api:end -->              （API／資料下載）
     llms-full.txt   <!-- facts-full:begin --> ... <!-- facts-full:end --> （含逐年表）
 
 用法：
@@ -127,6 +128,25 @@ def render_short(years, facts):
     return "\n".join(lines)
 
 
+BLOG_URL = "https://gooliya.com/blog/taiwan-holidays-vibe-coding/"
+CDN_BASE = "https://cdn.jsdelivr.net/gh/imsyuan/taiwan-holidays"
+
+
+def render_api(years, facts):
+    """llms.txt 的「API／資料下載」段：路徑與年度由 data/ 目前最新年度產生。"""
+    y = years[-1]
+    return "\n".join(
+        [
+            "- 說明頁（欄位、範例、授權）：https://tw-holidays.gooliya.com/api （檔案 `api.html`）；機器可讀規格：https://tw-holidays.gooliya.com/openapi.json 。",
+            f"- 最新年度 {y} 的國定假日 JSON：{CDN_BASE}/data/{y}/holidays.json ；補班日：{CDN_BASE}/data/{y}/makeup-workdays.json ；全年每一天：{CDN_BASE}/data/{y}.json 。",
+            "- 欄位：`date`（`YYYYMMDD`）、`week`（週幾）、`isHoliday`（`true` 放假、`false` 上班）、`description`（假日名稱；補班日為「補行上班」之類說明；一般日為空字串）、`lunar`（農曆資訊，僅中文檔）。補班日沒有獨立布林欄位，是 `makeup-workdays.json` 裡 `isHoliday` 為 `false` 的紀錄。",
+            "- 更新頻率：GitHub Actions 每週一（台灣時間 08:00）檢查政府公布的辦公日曆，有異動才開 PR 並在驗證後合併；政府尚未公布的年度沒有檔案（404），不要自行推測。jsDelivr 有快取，合併後可能延遲才更新。",
+            "- 授權：資料以 CC BY 4.0 釋出（請標示政府資料開放平台／行政院人事行政總處與本專案），程式碼為 MIT；免費、免金鑰。",
+            f"- 串接教學文章（排班、請假系統怎麼接這份 API，含 JavaScript、PHP、Python 範例）：{BLOG_URL} 。",
+        ]
+    )
+
+
 def render_full(years, facts):
     lines = [render_short(years, facts), ""]
     lines.append("逐年概況（同樣由 `data/` 產生；「最長連假」指該年內連續放假含週末的最長區段，不跨年計算）：")
@@ -149,6 +169,7 @@ def render_full(years, facts):
 
 TARGETS = [
     ("llms.txt", "facts", render_short),
+    ("llms.txt", "api", render_api),
     ("llms-full.txt", "facts-full", render_full),
 ]
 
@@ -171,16 +192,21 @@ def main():
     facts = [year_facts(y) for y in years]
 
     stale = []
+    texts, originals = {}, {}
     for filename, tag, renderer in TARGETS:
         path = ROOT / filename
         if not path.exists():
             continue
-        old = path.read_text(encoding="utf-8")
-        new = replace_block(old, tag, renderer(years, facts))
-        if new != old:
+        old = texts.get(filename)
+        if old is None:
+            old = originals[filename] = texts[filename] = path.read_text(encoding="utf-8")
+        texts[filename] = replace_block(texts[filename], tag, renderer(years, facts))
+
+    for filename, new in texts.items():
+        if new != originals[filename]:
             stale.append(filename)
             if not check:
-                path.write_text(new, encoding="utf-8")
+                (ROOT / filename).write_text(new, encoding="utf-8")
                 print(f"已更新 {filename}")
 
     if check and stale:

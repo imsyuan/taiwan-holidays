@@ -995,8 +995,8 @@ document.addEventListener('DOMContentLoaded', () => {
         const makeup = data.filter(d => !d.isHoliday && d.description && MAKEUP_WORKDAY_RE.test(d.description));
         setFaqText(elements.faqMakeupQ, `${year} 年有補班日嗎？`);
         setFaqText(elements.faqMakeupA, makeup.length
-            ? `截至目前資料，${year} 年有 ${makeup.length} 個補班日：${makeup.map(d => formatDate(d)).join('、')}；如政府後續調整，本站資料會透過每月自動同步更新。`
-            : `截至目前資料，${year} 年尚未有公告需要補班的日期；如政府後續調整，本站資料會透過每月自動同步更新。`);
+            ? `截至目前資料，${year} 年有 ${makeup.length} 個補班日：${makeup.map(d => formatDate(d)).join('、')}；如政府後續調整，本站資料會透過每週自動同步更新。`
+            : `截至目前資料，${year} 年尚未有公告需要補班的日期；如政府後續調整，本站資料會透過每週自動同步更新。`);
     }
 
     // 把一段 holiday run 或攻略裡的節日名稱挑一個最有代表性的出來

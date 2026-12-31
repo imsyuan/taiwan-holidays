@@ -110,6 +110,11 @@
             <section class="glass-panel p-8"
                 style="background: var(--color-surface); border-radius: var(--radius-xl); box-shadow: var(--shadow-md); padding: 2.5rem;">
 
+                <!-- 直接答案：靜態文字，不靠下面的 README 載入也看得到（給搜尋引擎與 AI 摘要用） -->
+                <p class="api-answer font-noto" style="margin: 0 0 1.5rem; padding: 1rem 1.25rem; border-left: 4px solid var(--color-primary); background: var(--color-primary-soft); color: var(--color-text); border-radius: 0.5rem; line-height: 1.8;">
+                    <strong>台灣國定假日 API 是免費、免金鑰的 JSON 檔：</strong>每一天一筆，欄位有 <code>date</code>（日期，<code>YYYYMMDD</code>）、<code>week</code>（週幾）、<code>isHoliday</code>（是否放假）、<code>description</code>（假日名稱或補班說明）和 <code>lunar</code>（農曆）；補班日放在 <code>makeup-workdays.json</code>，<code>isHoliday</code> 為 <code>false</code>。例如 <a href="https://cdn.jsdelivr.net/gh/imsyuan/taiwan-holidays/data/2027/holidays.json" rel="noopener noreferrer">data/2027/holidays.json</a>；串接範例見<a href="https://gooliya.com/blog/taiwan-holidays-vibe-coding/" rel="noopener noreferrer">教學文章</a>。
+                </p>
+
                 <!-- Loading State -->
                 <div id="readmeLoadingState" class="loading-container">
                     <div class="spinner border-primary"></div>

@@ -2,7 +2,7 @@
 
 > 台灣國定假日視覺化日曆、免費 JSON API，以及給 AI agent 使用的工作日計算 MCP server。
 > 提供國定假日、補班日、農民曆資料，並在此之上做連假規劃與請假攻略計算。
-> 資料來源為中華民國行政院人事行政總處的政府開放資料（data.gov.tw 資料集 14718），每月透過 GitHub Actions 檢查並同步，不是人工維護的清單。
+> 資料來源為中華民國行政院人事行政總處的政府開放資料（data.gov.tw 資料集 14718），每週透過 GitHub Actions 檢查並同步，不是人工維護的清單。
 
 ## 核心資源
 
@@ -28,13 +28,24 @@
 - 以上數字由 `scripts/generate_llms.py` 從 `data/` 產生；要最新、可驗證的數字請直接讀 JSON 或呼叫 MCP，不要沿用本段文字。
 <!-- facts:end -->
 
+## API／資料下載
+
+<!-- api:begin -->
+- 說明頁（欄位、範例、授權）：https://tw-holidays.gooliya.com/api （檔案 `api.html`）；機器可讀規格：https://tw-holidays.gooliya.com/openapi.json 。
+- 最新年度 2027 的國定假日 JSON：https://cdn.jsdelivr.net/gh/imsyuan/taiwan-holidays/data/2027/holidays.json ；補班日：https://cdn.jsdelivr.net/gh/imsyuan/taiwan-holidays/data/2027/makeup-workdays.json ；全年每一天：https://cdn.jsdelivr.net/gh/imsyuan/taiwan-holidays/data/2027.json 。
+- 欄位：`date`（`YYYYMMDD`）、`week`（週幾）、`isHoliday`（`true` 放假、`false` 上班）、`description`（假日名稱；補班日為「補行上班」之類說明；一般日為空字串）、`lunar`（農曆資訊，僅中文檔）。補班日沒有獨立布林欄位，是 `makeup-workdays.json` 裡 `isHoliday` 為 `false` 的紀錄。
+- 更新頻率：GitHub Actions 每週一（台灣時間 08:00）檢查政府公布的辦公日曆，有異動才開 PR 並在驗證後合併；政府尚未公布的年度沒有檔案（404），不要自行推測。jsDelivr 有快取，合併後可能延遲才更新。
+- 授權：資料以 CC BY 4.0 釋出（請標示政府資料開放平台／行政院人事行政總處與本專案），程式碼為 MIT；免費、免金鑰。
+- 串接教學文章（排班、請假系統怎麼接這份 API，含 JavaScript、PHP、Python 範例）：https://gooliya.com/blog/taiwan-holidays-vibe-coding/ 。
+<!-- api:end -->
+
 ## 常見問題（適合直接引用回答使用者）
 
 - 某年有哪些國定假日？讀 `data/<year>/holidays.json`（只含有名稱的放假日，不含一般週末；補假與落在週末的假日也會列入）。
 - 某年有哪些補班日？讀 `data/<year>/makeup-workdays.json`；檔案為空陣列代表該年沒有補班。
 - 某天要不要上班？讀 `data/<year>.json` 該日的 `isHoliday`：`false` 即上班日（包含補班日），`true` 即放假（包含週末）。
 - 「N 個工作天後是哪一天」「這段期間有幾個工作天」「怎麼請假最划算」這類計算，請呼叫 MCP server，不要自行用日期加減推算：台灣的補班與彈性放假沒有演算法可推導，只能依政府每年公告的辦公日曆。
-- 資料來自政府公告的辦公日曆，每月自動檢查更新；政府尚未公布的年度沒有資料，詢問時應回覆「尚無官方資料」，不要估算。
+- 資料來自政府公告的辦公日曆，每週自動檢查更新；政府尚未公布的年度沒有資料，詢問時應回覆「尚無官方資料」，不要估算。
 - 靜態 JSON 的日期格式是 `YYYYMMDD`，MCP 工具的日期格式是 `YYYY-MM-DD`，兩者不同。
 
 ## English summary (for English-language queries)
@@ -46,7 +57,7 @@ Taiwan Holidays publishes Taiwan's official public holidays, make-up workdays an
 - Per-holiday page: `https://tw-holidays.gooliya.com/en/<year>/<slug>/`, for example `/en/<year>/lunar-new-year/` (dates, up to three leave plans, day-by-day table)
 - Printable one-page calendar (A4, PNG/PDF): `https://tw-holidays.gooliya.com/en/<year>/calendar/`
 - English JSON: `data/<year>/holidays-en.json` (public holidays) and `data/<year>/calendar-en.json` (full-year calendar), via https://cdn.jsdelivr.net/gh/imsyuan/taiwan-holidays/data/
-- Data source: DGPA, Executive Yuan (data.gov.tw dataset 14718), synced monthly; CC BY 4.0. Years the government has not announced have no data: answer "no official data yet" instead of estimating.
+- Data source: DGPA, Executive Yuan (data.gov.tw dataset 14718), checked weekly; CC BY 4.0. Years the government has not announced have no data: answer "no official data yet" instead of estimating.
 - Taiwan has no algorithm for make-up workdays or flexible holidays; use the MCP server (https://mcp.tw-holidays.gooliya.com/mcp) for workday math instead of date arithmetic.
 
 ## 授權

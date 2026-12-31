@@ -446,7 +446,7 @@ def render_poster_page(gp, year, calendar, holidays, years, lang, ym=None, since
              f"{year} 年共有 {len(makeup_days)} 天補班日，年曆中以藍框標示。" if makeup_days
              else f"{year} 年沒有補班日，所有平日放假都不需要在週末補上班。"),
             (f"圖上的假日資料從哪裡來？",
-             "來源是行政院人事行政總處公告、政府資料開放平台的「中華民國政府行政機關辦公日曆表」，每月自動同步；實際放假以政府最終公告為準。"),
+             "來源是行政院人事行政總處公告、政府資料開放平台的「中華民國政府行政機關辦公日曆表」，每週自動同步；實際放假以政府最終公告為準。"),
         ]
     else:
         faqs = [
@@ -456,13 +456,20 @@ def render_poster_page(gp, year, calendar, holidays, years, lang, ym=None, since
              f"Yes, {len(makeup_days)} make-up workday(s) in {year}; they are outlined in blue on the calendar." if makeup_days
              else f"No. Taiwan has no make-up workdays in {year}, so no weekend day is converted into a working day."),
             ("Where does the holiday data come from?",
-             "It comes from the Government Office Calendar published by the DGPA, Executive Yuan, via data.gov.tw (dataset 14718), synced monthly. Official announcements always prevail."),
+             "It comes from the Government Office Calendar published by the DGPA, Executive Yuan, via data.gov.tw (dataset 14718), synced weekly. Official announcements always prevail."),
         ]
     if ym:  # 春節連假的 FAQ 併進同一個 FAQPage（沒有春節連假時為空）
         faqs = faqs + (gp.lny_faqs(ym) if zh else gp.en_pages.lny_faqs(gp, ym))
+    if ym:  # 國定假日清單（中文頁加民國年說法；英文頁只寫西元年）與「下一年公布了嗎」（只有中文頁）
+        lst = gp.roc_holidays_faq(ym) if zh else gp.en_pages.holidays_list_faq(gp, ym)
+        if lst:
+            faqs = [lst] + faqs
     leave = gp.leave_guide(ym) if (zh and ym) else None  # 全年請假攻略：只有中文頁、LEAVE_GUIDE_FROM_YEAR 年起
     if leave:
         faqs = faqs + leave["faqs"]
+    nxt = gp.next_roc_faq(ym, years) if (zh and ym) else None
+    if nxt:
+        faqs = faqs + [nxt]
     webpage = {
         "@context": "https://schema.org",
         "@type": "WebPage",
@@ -514,7 +521,7 @@ def render_poster_page(gp, year, calendar, holidays, years, lang, ym=None, since
 """
         chrome_bottom = f"""    </main>
     <footer class="site-footer container">
-        <p>Source: <a href="{gp.DATA_SOURCE_URL}" rel="noopener noreferrer">Taiwan government open data portal, DGPA Executive Yuan "Government Office Calendar"</a> (dataset 14718), synced monthly. Official announcements prevail.</p>
+        <p>Source: <a href="{gp.DATA_SOURCE_URL}" rel="noopener noreferrer">Taiwan government open data portal, DGPA Executive Yuan "Government Office Calendar"</a> (dataset 14718), synced weekly. Official announcements prevail.</p>
         <p>Data under <a href="{gp.LICENSE_URL}" rel="noopener noreferrer">CC BY 4.0</a>, code under MIT. Source: <a href="{gp.GITHUB}" rel="noopener noreferrer">GitHub imsyuan/taiwan-holidays</a>. Generated from <code>data/</code> by <code>scripts/generate_pages.py</code>.</p>
     </footer>
 </body>
