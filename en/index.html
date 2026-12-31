@@ -70,6 +70,14 @@
   "mainEntity": [
     {
       "@type": "Question",
+      "name": "Is today a public holiday in Taiwan?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "It depends on the date you check: Taiwan's days off are every Saturday and Sunday plus the public holidays and compensatory days in the government calendar; a make-up workday is a working day even if it falls on a weekend. The top of this page shows whether today (Taiwan time, UTC+8) is a day off and lists the next holidays with their dates and lengths. You can also open the 2026 or 2027 pages, or ask the JSON API or MCP server about any date. This is the government office calendar; private employers follow their own announcements."
+      }
+    },
+    {
+      "@type": "Question",
       "name": "What are Taiwan's public holidays in 2027?",
       "acceptedAnswer": {
         "@type": "Answer",
@@ -124,7 +132,22 @@
     <main id="main" class="container">
 
 <h1>Taiwan Public Holidays: Calendar, Long Weekends and Leave Planner</h1>
-<p class="lead">Official Taiwan public holidays for 2026, 2027, turned into plain-English pages: every long weekend with the best days to take off, make-up workdays, a printable one-page calendar, and free JSON data. Dates come from the Taiwan government's office calendar and are synced monthly.</p>
+<p class="lead">Official Taiwan public holidays for 2026, 2027, turned into plain-English pages: every long weekend with the best days to take off, make-up workdays, a printable one-page calendar, and free JSON data. Dates come from the Taiwan government's office calendar and are synced weekly.</p>
+<section id="todayAnswer" class="card today-answer" data-lang="en" data-state="unknown" aria-labelledby="todayAnswerTitle">
+<h2 id="todayAnswerTitle">Is today a public holiday in Taiwan?</h2>
+<p id="todayAnswerNow" class="today-answer-now" aria-live="polite">Whether today is a day off appears here automatically, using Taiwan time. You can also check the dates below.</p>
+<p id="todayAnswerNext" class="today-answer-next" hidden></p>
+<p class="today-upcoming-title">Upcoming holidays and long weekends</p>
+<ul id="todayUpcoming" class="today-upcoming">
+<li data-start="2027-01-01" data-end="2027-01-03" data-name="New Year&#x27;s Day long weekend" data-days="3"><span class="today-item-name"><a href="/en/2027/new-year/">New Year&#x27;s Day long weekend</a></span><span class="today-item-dates"><time datetime="2027-01-01">Jan 1, 2027</time>–<time datetime="2027-01-03">Jan 3</time> · 3 days</span></li>
+<li data-start="2027-02-04" data-end="2027-02-10" data-name="Lunar New Year holiday" data-days="7"><span class="today-item-name"><a href="/en/2027/lunar-new-year/">Lunar New Year holiday</a></span><span class="today-item-dates"><time datetime="2027-02-04">Feb 4, 2027</time>–<time datetime="2027-02-10">Feb 10</time> · 7 days</span></li>
+<li data-start="2027-02-27" data-end="2027-03-01" data-name="Peace Memorial Day (228) long weekend" data-days="3"><span class="today-item-name"><a href="/en/2027/peace-memorial-day/">Peace Memorial Day (228) long weekend</a></span><span class="today-item-dates"><time datetime="2027-02-27">Feb 27, 2027</time>–<time datetime="2027-03-01">Mar 1</time> · 3 days</span></li>
+<li data-start="2027-04-03" data-end="2027-04-06" data-name="Tomb Sweeping Day (Qingming) long weekend" data-days="4"><span class="today-item-name"><a href="/en/2027/tomb-sweeping/">Tomb Sweeping Day (Qingming) long weekend</a></span><span class="today-item-dates"><time datetime="2027-04-03">Apr 3, 2027</time>–<time datetime="2027-04-06">Apr 6</time> · 4 days</span></li>
+<li data-start="2027-04-30" data-end="2027-05-02" data-name="Labor Day long weekend" data-days="3"><span class="today-item-name"><a href="/en/2027/labor-day/">Labor Day long weekend</a></span><span class="today-item-dates"><time datetime="2027-04-30">Apr 30, 2027</time>–<time datetime="2027-05-02">May 2</time> · 3 days</span></li>
+</ul>
+<p class="note">Days off are Saturdays, Sundays, public holidays and compensatory days; a make-up workday is a working day. Based on the government office calendar (DGPA, Executive Yuan); private employers follow their own announcements.</p>
+<script src="/today-answer.js?v=1" defer></script>
+</section>
 <section class="card" aria-labelledby="years-h">
 <h2 id="years-h">Pick a year</h2>
 <ul class="run-list">
@@ -143,6 +166,7 @@
 </ul>
 </section>
 <section class="card faq" aria-labelledby="faq-h"><h2 id="faq-h">FAQ</h2>
+<h3>Is today a public holiday in Taiwan?</h3><p>It depends on the date you check: Taiwan&#x27;s days off are every Saturday and Sunday plus the public holidays and compensatory days in the government calendar; a make-up workday is a working day even if it falls on a weekend. The top of this page shows whether today (Taiwan time, UTC+8) is a day off and lists the next holidays with their dates and lengths. You can also open the 2026 or 2027 pages, or ask the JSON API or MCP server about any date. This is the government office calendar; private employers follow their own announcements.</p>
 <h3>What are Taiwan&#x27;s public holidays in 2027?</h3><p>Taiwan&#x27;s official 2027 calendar lists 24 holiday entries and 8 long weekends of 3 or more days. Open the 2027 page for the full list with dates.</p>
 <h3>When is Chinese (Lunar) New Year 2027 in Taiwan?</h3><p>The 2027 Lunar New Year holiday in Taiwan runs from Thursday, February 4, 2027 to Wednesday, February 10, 2027, 7 days in a row.</p>
 <h3>Does Taiwan have make-up workdays in 2027?</h3><p>Taiwan has no make-up workdays in 2027. Since 2026, the official government calendar no longer includes make-up workdays; when a public holiday falls on a Saturday or Sunday, the government gives a compensatory day off on a nearby weekday instead.</p>
@@ -151,7 +175,7 @@
 </section>
     </main>
     <footer class="site-footer container">
-        <p>Source: <a href="https://data.gov.tw/dataset/14718" rel="noopener noreferrer">Taiwan government open data portal, DGPA Executive Yuan "Government Office Calendar"</a> (dataset 14718), synced monthly. Official government announcements always prevail.</p>
+        <p>Source: <a href="https://data.gov.tw/dataset/14718" rel="noopener noreferrer">Taiwan government open data portal, DGPA Executive Yuan "Government Office Calendar"</a> (dataset 14718), synced weekly. Official government announcements always prevail.</p>
         <p>Data under <a href="https://creativecommons.org/licenses/by/4.0/" rel="noopener noreferrer">CC BY 4.0</a>, code under MIT. Source code: <a href="https://github.com/imsyuan/taiwan-holidays" rel="noopener noreferrer">GitHub imsyuan/taiwan-holidays</a>. This page is generated from <code>data/</code> by <code>scripts/generate_pages.py</code>; it contains no hand-maintained numbers.</p>
     </footer>
 </body>

@@ -34,6 +34,25 @@
     <link rel="alternate" hreflang="zh-TW" href="https://tw-holidays.gooliya.com/2027/lunar-new-year/">
     <link rel="alternate" hreflang="en" href="https://tw-holidays.gooliya.com/en/2027/lunar-new-year/">
     <link rel="alternate" hreflang="x-default" href="https://tw-holidays.gooliya.com/2027/lunar-new-year/">
+    <style>
+        section.card.answer { border-left: 4px solid var(--primary); }
+        section.card.answer h2 { margin-top: 0; }
+        .answer-lead { font-size: 1.05rem; color: var(--text-2); }
+        section.card.answer ul ul { margin: 0.25rem 0 0; }
+    </style>
+    <style>
+        .runs-table th, .runs-table td { white-space: normal; }
+        .runs-table td small { display: block; color: var(--muted); }
+        .runs-table td.leave-days { white-space: nowrap; }
+        @media (max-width: 47.99rem) {
+            .runs-table, .runs-table tbody, .runs-table tr, .runs-table th, .runs-table td { display: block; }
+            .runs-table caption, .runs-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+            .runs-table tbody tr { border: 1px solid var(--border); border-radius: var(--radius); padding: 0.6rem 0.8rem; margin: 0 0 0.75rem; }
+            .runs-table tbody th, .runs-table tbody td { border: 0; padding: 0.15rem 0; }
+            .runs-table tbody th { font-size: 1.05rem; font-weight: 700; }
+            .runs-table tbody td::before { content: attr(data-label) "："; color: var(--muted); font-size: 0.85rem; }
+        }
+    </style>
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -67,6 +86,14 @@
   "mainEntity": [
     {
       "@type": "Question",
+      "name": "2027 春節放幾天？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "2027 年春節連假連放 7 天（2/4（四）–2/10（三））：除夕 2/5（五）、大年初一 2/6（六） 到初五 2/10（三）。其中 2/9（二）、2/10（三） 是補假。2/11（四） 起恢復上班。最省假：請 2 天（2/11（四）、2/12（五）），可從 2/4（四） 連休到 2/14（日），共 11 天；前後都請：請 5 天（2/1（一）、2/2（二）、2/3（三）、2/11（四）、2/12（五）），可從 1/30（六） 連休到 2/14（日），共 16 天。以上是政府行政機關辦公日曆；民間企業放假天數以雇主公告為準。"
+      }
+    },
+    {
+      "@type": "Question",
       "name": "2027 年春節連假是哪幾天？",
       "acceptedAnswer": {
         "@type": "Answer",
@@ -83,7 +110,7 @@
     },
     {
       "@type": "Question",
-      "name": "2027 年春節連假前後需要補班嗎？",
+      "name": "2027 春節哪天補班？",
       "acceptedAnswer": {
         "@type": "Answer",
         "text": "不用。2027 年整年都沒有補班日，春節連假前後照常週休，不需要補上班。"
@@ -123,20 +150,24 @@
 <nav class="breadcrumb" aria-label="麵包屑"><ol><li><a href="/">首頁</a></li><li><a href="/2027/">2027 年國定假日</a></li><li aria-current="page">春節連假</li></ol></nav>
 <h1>2027 年春節連假：2 月 4 日（週四） 至 2 月 10 日（週三），共 7 天</h1>
 <p class="lead">2027 年春節連假（農曆新年）從 <time datetime="2027-02-04">2/4（四）</time> 放到 <time datetime="2027-02-10">2/10（三）</time>，連續放假 7 天（2 天週末＋5 天平日假期：小年夜、農曆除夕、春節、補假），是 2027 年最長的連假。最划算的請法：請 2 天（2/11（四）、2/12（五）），可從 2/4（四） 連休到 2/14（日），共 11 天。</p>
-<section class="card" aria-labelledby="dates-h">
-<h2 id="dates-h">2027 年春節連假的每一天</h2>
-<div class="table-wrap"><table>
-<caption>春節連假放假日期（2/4–2/10，共 7 天）</caption>
-<thead><tr><th scope="col">日期</th><th scope="col">星期</th><th scope="col">假日</th></tr></thead>
+<section class="card answer" id="answer" aria-labelledby="answer-h">
+<h2 id="answer-h">2027 春節放幾天？7 天，2/4–2/10</h2>
+<p class="answer-lead">2027 年春節連假連放 <b>7 天</b>（<time datetime="2027-02-04">2/4（四）</time>–<time datetime="2027-02-10">2/10（三）</time>）：除夕 <time datetime="2027-02-05">2/5（五）</time>、大年初一 <time datetime="2027-02-06">2/6（六）</time> 到初五 <time datetime="2027-02-10">2/10（三）</time>。其中 <time datetime="2027-02-09">2/9（二）</time>、<time datetime="2027-02-10">2/10（三）</time> 是補假。<time datetime="2027-02-11">2/11（四）</time> 起恢復上班。最省假：請 2 天（2/11（四）、2/12（五）），可從 2/4（四） 連休到 2/14（日），共 11 天；前後都請：請 5 天（2/1（一）、2/2（二）、2/3（三）、2/11（四）、2/12（五）），可從 1/30（六） 連休到 2/14（日），共 16 天。</p>
+<div class="table-wrap"><table class="runs-table">
+<caption>2027 春節連假每天是放假還是上班（含連假後第一個上班日）</caption>
+<thead><tr><th scope="col">日期</th><th scope="col">星期</th><th scope="col">農曆</th><th scope="col">放假或補班</th></tr></thead>
 <tbody>
-<tr class="is-off"><th scope="row"><time datetime="2027-02-04">2027-02-04</time></th><td>週四</td><td class="wrap">小年夜</td></tr>
-<tr class="is-off"><th scope="row"><time datetime="2027-02-05">2027-02-05</time></th><td>週五</td><td class="wrap">農曆除夕</td></tr>
-<tr class="is-off"><th scope="row"><time datetime="2027-02-06">2027-02-06</time></th><td>週六</td><td class="wrap">春節</td></tr>
-<tr class="is-off"><th scope="row"><time datetime="2027-02-07">2027-02-07</time></th><td>週日</td><td class="wrap">春節</td></tr>
-<tr class="is-off"><th scope="row"><time datetime="2027-02-08">2027-02-08</time></th><td>週一</td><td class="wrap">春節</td></tr>
-<tr class="is-off"><th scope="row"><time datetime="2027-02-09">2027-02-09</time></th><td>週二</td><td class="wrap">補假</td></tr>
-<tr class="is-off"><th scope="row"><time datetime="2027-02-10">2027-02-10</time></th><td>週三</td><td class="wrap">補假</td></tr>
+<tr class="is-off"><th scope="row" data-label="日期"><time datetime="2027-02-04">2/4（四）</time></th><td data-label="星期">週四</td><td data-label="農曆">臘月廿八</td><td class="wrap" data-label="放假或補班">放假：小年夜</td></tr>
+<tr class="is-off"><th scope="row" data-label="日期"><time datetime="2027-02-05">2/5（五）</time></th><td data-label="星期">週五</td><td data-label="農曆">除夕</td><td class="wrap" data-label="放假或補班">放假：農曆除夕</td></tr>
+<tr class="is-off"><th scope="row" data-label="日期"><time datetime="2027-02-06">2/6（六）</time></th><td data-label="星期">週六</td><td data-label="農曆">初一</td><td class="wrap" data-label="放假或補班">放假：春節</td></tr>
+<tr class="is-off"><th scope="row" data-label="日期"><time datetime="2027-02-07">2/7（日）</time></th><td data-label="星期">週日</td><td data-label="農曆">初二</td><td class="wrap" data-label="放假或補班">放假：春節</td></tr>
+<tr class="is-off"><th scope="row" data-label="日期"><time datetime="2027-02-08">2/8（一）</time></th><td data-label="星期">週一</td><td data-label="農曆">初三</td><td class="wrap" data-label="放假或補班">放假：春節</td></tr>
+<tr class="is-off"><th scope="row" data-label="日期"><time datetime="2027-02-09">2/9（二）</time></th><td data-label="星期">週二</td><td data-label="農曆">初四</td><td class="wrap" data-label="放假或補班">放假：補假</td></tr>
+<tr class="is-off"><th scope="row" data-label="日期"><time datetime="2027-02-10">2/10（三）</time></th><td data-label="星期">週三</td><td data-label="農曆">初五</td><td class="wrap" data-label="放假或補班">放假：補假</td></tr>
+<tr class=""><th scope="row" data-label="日期"><time datetime="2027-02-11">2/11（四）</time></th><td data-label="星期">週四</td><td data-label="農曆">初六</td><td class="wrap" data-label="放假或補班">上班：連假後第一個上班日</td></tr>
 </tbody></table></div>
+<p class="note">補班：不用。2027 年整年都沒有補班日，春節連假前後照常週休，不需要補上班。資料依行政院人事行政總處辦公日曆（<a href="https://data.gov.tw/dataset/14718" rel="noopener noreferrer">政府資料開放平台資料集 14718</a>），以政府最終公告為準；民間企業放假天數以雇主公告為準。
+<a href="/2027/#lunar-new-year">2027 全年連假總覽</a>・<a href="/en/2027/lunar-new-year/" hreflang="en">Lunar New Year 2027 (English)</a></p>
 </section>
 <section class="card" aria-labelledby="plans-h">
 <h2 id="plans-h">2027 年春節連假請假攻略：3 種方案</h2>
@@ -189,9 +220,10 @@
 <p>2027 年共有 8 個 3 天以上的連假，完整列表、全年假期表與補班日請看 <a href="/2027/">2027 年國定假日總覽</a>。</p>
 </section>
 <section class="card faq" aria-labelledby="faq-h"><h2 id="faq-h">常見問題</h2>
+<h3>2027 春節放幾天？</h3><p>2027 年春節連假連放 7 天（2/4（四）–2/10（三））：除夕 2/5（五）、大年初一 2/6（六） 到初五 2/10（三）。其中 2/9（二）、2/10（三） 是補假。2/11（四） 起恢復上班。最省假：請 2 天（2/11（四）、2/12（五）），可從 2/4（四） 連休到 2/14（日），共 11 天；前後都請：請 5 天（2/1（一）、2/2（二）、2/3（三）、2/11（四）、2/12（五）），可從 1/30（六） 連休到 2/14（日），共 16 天。以上是政府行政機關辦公日曆；民間企業放假天數以雇主公告為準。</p>
 <h3>2027 年春節連假是哪幾天？</h3><p>2027 年春節連假從 2 月 4 日（週四） 放到 2 月 10 日（週三），連續 7 天，其中 2 天是週末、5 天是平日放假（小年夜、農曆除夕、春節、補假）。</p>
 <h3>2027 年春節連假要請幾天假才能連休最久？</h3><p>最省假的請法：請 2 天（2/11（四）、2/12（五）），可從 2/4（四） 連休到 2/14（日），共 11 天。想休最久：請 5 天（2/1（一）、2/2（二）、2/3（三）、2/11（四）、2/12（五）），可從 1/30（六） 連休到 2/14（日），共 16 天。</p>
-<h3>2027 年春節連假前後需要補班嗎？</h3><p>不用。2027 年整年都沒有補班日，春節連假前後照常週休，不需要補上班。</p>
+<h3>2027 春節哪天補班？</h3><p>不用。2027 年整年都沒有補班日，春節連假前後照常週休，不需要補上班。</p>
 <h3>2027 年春節連假為什麼有補假？</h3><p>春節連假裡有 2 天「補假」：2/9（二）、2/10（三）。政府公告的辦公日曆在國定假日遇上週六、週日時，會在相鄰的上班日補放一天，所以這些補假也是正式放假日。</p>
 <h3>2027 年春節連假之後的下一個連假是什麼時候？</h3><p>春節連假之後，2027 年的下一個連假是二二八和平紀念日連假（2 月 27 日（週六） 至 3 月 1 日（週一），共 3 天），中間相隔 16 天。</p>
 </section>
@@ -206,7 +238,7 @@
 </section>
     </main>
     <footer class="site-footer container">
-        <p>資料來源：<a href="https://data.gov.tw/dataset/14718" rel="noopener noreferrer">政府資料開放平台／行政院人事行政總處「中華民國政府行政機關辦公日曆表」</a>（資料集 14718），每月自動同步；以政府最終公告為準。</p>
+        <p>資料來源：<a href="https://data.gov.tw/dataset/14718" rel="noopener noreferrer">政府資料開放平台／行政院人事行政總處「中華民國政府行政機關辦公日曆表」</a>（資料集 14718），每週自動同步；以政府最終公告為準。</p>
         <p>資料以 <a href="https://creativecommons.org/licenses/by/4.0/" rel="noopener noreferrer">CC BY 4.0</a> 釋出、程式碼採 MIT License。原始碼與資料產生腳本：<a href="https://github.com/imsyuan/taiwan-holidays" rel="noopener noreferrer">GitHub imsyuan/taiwan-holidays</a>。本頁由 <code>scripts/generate_pages.py</code> 從 <code>data/</code> 自動產生，不含人工維護的數字。</p>
     </footer>
 </body>

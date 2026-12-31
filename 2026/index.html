@@ -121,7 +121,7 @@
       "name": "2026 年的國定假日資料從哪裡來？可以用程式讀取嗎？",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "資料來自政府資料開放平台的「中華民國政府行政機關辦公日曆表」（行政院人事行政總處，資料集 14718），每月自動同步。程式可直接讀取 JSON：https://cdn.jsdelivr.net/gh/imsyuan/taiwan-holidays/data/2026/holidays.json（國定假日）、https://cdn.jsdelivr.net/gh/imsyuan/taiwan-holidays/data/2026/makeup-workdays.json（補班日）、https://cdn.jsdelivr.net/gh/imsyuan/taiwan-holidays/data/2026.json（全年逐日）；AI agent 可透過 MCP server https://mcp.tw-holidays.gooliya.com/mcp 計算工作日與請假方案。"
+        "text": "資料來自政府資料開放平台的「中華民國政府行政機關辦公日曆表」（行政院人事行政總處，資料集 14718），每週自動同步。程式可直接讀取 JSON：https://cdn.jsdelivr.net/gh/imsyuan/taiwan-holidays/data/2026/holidays.json（國定假日）、https://cdn.jsdelivr.net/gh/imsyuan/taiwan-holidays/data/2026/makeup-workdays.json（補班日）、https://cdn.jsdelivr.net/gh/imsyuan/taiwan-holidays/data/2026.json（全年逐日）；AI agent 可透過 MCP server https://mcp.tw-holidays.gooliya.com/mcp 計算工作日與請假方案。"
       }
     }
   ]
@@ -300,7 +300,7 @@
 <h3>2026 年有補班日嗎？</h3><p>2026 年沒有任何補班日。依本站資料，2026 年起政府公告的辦公日曆不再有補班日，國定假日遇上週六、週日時改以「補假」處理，也沒有過去那種需要週六補班的「彈性放假」。</p>
 <h3>2026 年請哪幾天假最划算？</h3><p>2026 年最划算的請法是接在春節連假前後，請 4 天（2/23（一）、2/24（二）、2/25（三）、2/26（四）），可從 2/14（六） 連休到 3/1（日），共 16 天。次佳方案：請 1 天（1/2（五）），可從 1/1（四） 連休到 1/4（日），共 4 天。</p>
 <h3>2026 年國慶連假是哪幾天？</h3><p>2026 年國慶連假是 10 月 9 日（週五） 至 10 月 11 日（週日），共 3 天，包含補假、國慶日。最佳請法：請 4 天（10/5（一）、10/6（二）、10/7（三）、10/8（四）），可從 10/3（六） 連休到 10/11（日），共 9 天。</p>
-<h3>2026 年的國定假日資料從哪裡來？可以用程式讀取嗎？</h3><p>資料來自政府資料開放平台的「中華民國政府行政機關辦公日曆表」（行政院人事行政總處，資料集 14718），每月自動同步。程式可直接讀取 JSON：https://cdn.jsdelivr.net/gh/imsyuan/taiwan-holidays/data/2026/holidays.json（國定假日）、https://cdn.jsdelivr.net/gh/imsyuan/taiwan-holidays/data/2026/makeup-workdays.json（補班日）、https://cdn.jsdelivr.net/gh/imsyuan/taiwan-holidays/data/2026.json（全年逐日）；AI agent 可透過 MCP server https://mcp.tw-holidays.gooliya.com/mcp 計算工作日與請假方案。</p>
+<h3>2026 年的國定假日資料從哪裡來？可以用程式讀取嗎？</h3><p>資料來自政府資料開放平台的「中華民國政府行政機關辦公日曆表」（行政院人事行政總處，資料集 14718），每週自動同步。程式可直接讀取 JSON：https://cdn.jsdelivr.net/gh/imsyuan/taiwan-holidays/data/2026/holidays.json（國定假日）、https://cdn.jsdelivr.net/gh/imsyuan/taiwan-holidays/data/2026/makeup-workdays.json（補班日）、https://cdn.jsdelivr.net/gh/imsyuan/taiwan-holidays/data/2026.json（全年逐日）；AI agent 可透過 MCP server https://mcp.tw-holidays.gooliya.com/mcp 計算工作日與請假方案。</p>
 </section>
 <section class="card" aria-labelledby="api-h">
 <h2 id="api-h">2026 年資料下載與 API</h2>
@@ -317,7 +317,7 @@
 <nav class="pager" aria-label="前後年度"><span class="disabled">2025 年頁面未產生</span><a href="/2027/" rel="next">2027 年國定假日與連假 →</a></nav>
     </main>
     <footer class="site-footer container">
-        <p>資料來源：<a href="https://data.gov.tw/dataset/14718" rel="noopener noreferrer">政府資料開放平台／行政院人事行政總處「中華民國政府行政機關辦公日曆表」</a>（資料集 14718），每月自動同步；以政府最終公告為準。</p>
+        <p>資料來源：<a href="https://data.gov.tw/dataset/14718" rel="noopener noreferrer">政府資料開放平台／行政院人事行政總處「中華民國政府行政機關辦公日曆表」</a>（資料集 14718），每週自動同步；以政府最終公告為準。</p>
         <p>資料以 <a href="https://creativecommons.org/licenses/by/4.0/" rel="noopener noreferrer">CC BY 4.0</a> 釋出、程式碼採 MIT License。原始碼與資料產生腳本：<a href="https://github.com/imsyuan/taiwan-holidays" rel="noopener noreferrer">GitHub imsyuan/taiwan-holidays</a>。本頁由 <code>scripts/generate_pages.py</code> 從 <code>data/</code> 自動產生，不含人工維護的數字。</p>
     </footer>
 </body>

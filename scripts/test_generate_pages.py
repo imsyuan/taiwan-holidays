@@ -239,8 +239,14 @@ class IndexPagesBlock(unittest.TestCase):
     def render(self, text):
         return gp.render_index_html(text, self.years, self.TODAY)
 
+    @staticmethod
+    def mask_today(text):
+        """「接下來的假日」清單隨日期變動，committed 檔與固定日期的輸出不比對這一塊（另有 TodayAnswer 測試）。"""
+        i, j = text.index(gp.TODAY_ANSWER_BLOCK[0]), text.index(gp.TODAY_ANSWER_BLOCK[1])
+        return text[:i] + text[j:]
+
     def test_committed_index_is_up_to_date(self):
-        self.assertEqual(self.render(self.src), self.src)
+        self.assertEqual(self.mask_today(self.render(self.src)), self.mask_today(self.src))
 
     def test_idempotent(self):
         once = self.render(self.src)
@@ -268,7 +274,7 @@ class IndexPagesBlock(unittest.TestCase):
         for begin, end in (gp.PAGES_BLOCK, gp.PAGES_NOSCRIPT_BLOCK):
             i, j = stale.index(begin) + len(begin), stale.index(end)
             stale = stale[:i] + "\nSTALE\n" + stale[j:]
-        self.assertEqual(self.render(stale), self.src)
+        self.assertEqual(self.mask_today(self.render(stale)), self.mask_today(self.src))
 
     def test_past_year_is_dropped_from_block(self):
         out = gp.render_index_html(self.src, self.years, date(2027, 1, 1))
@@ -335,12 +341,13 @@ class SearchIntentCopy(unittest.TestCase):
     def test_faq_counts_come_from_data(self):
         faqs = dict(gp.hub_faqs(self.ym, gp.no_makeup_since(self.loaded)))
         runs = self.ym["runs"]
+        self.assertNotIn("2027 年最長的連假是哪一段？", faqs)  # 年度頁改用「2027 哪個連假最長？」
         a = faqs["2027 年有幾個連假？有哪些？"]
         self.assertIn(f"共有 {len(runs)} 個", a)
         self.assertIn(f"合計 {sum(r['length'] for r in runs)} 天", a)
         longest = self.ym["longest"]
-        self.assertIn(f"共 {longest['length']} 天", faqs["2027 年最長的連假是哪一段？"])
-        self.assertIn(longest["name"], faqs["2027 年最長的連假是哪一段？"])
+        self.assertIn(f"共 {longest['length']} 天", faqs["2027 哪個連假最長？"])
+        self.assertIn(longest["name"], faqs["2027 哪個連假最長？"])
 
     def test_home_head_mentions_latest_year(self):
         title, desc = self.meta(self.home)
@@ -415,7 +422,9 @@ class LunarNewYearAnswer(unittest.TestCase):
     def test_answer_comes_before_poster_or_lists(self):
         for path in ("2027/index.html", "2027/calendar/index.html"):
             html = self.files[path]
-            self.assertLess(html.index('id="lunar-new-year"'), html.index("</h1>") + 1200, path)
+            # 全年連假總表（id=all-runs）在 h1 之後最前面；春節答案緊接在它後面、仍在連假列表與年曆圖之前
+            self.assertLess(html.index('id="lunar-new-year"'), html.index("</h1>") + (4500 if path == "2027/index.html" else 1200), path)
+            self.assertLess(html.index('id="lunar-new-year"'), html.index('id="runs-h"') if 'id="runs-h"' in html else len(html), path)
             self.assertIn("春節連假放幾天", html)
             self.assertIn("2/4–2/10", html)
 
@@ -446,7 +455,7 @@ class LunarNewYearAnswer(unittest.TestCase):
         self.assertIn('href="/2027/#lunar-new-year"', self.files["en/2027/index.html"])
         self.assertIn('href="/2027/#lunar-new-year"', self.files["en/2027/calendar/index.html"])
         for path in ("2027/index.html", "2027/calendar/index.html"):
-            answer = re.search(r'<section class="card answer".*?</section>', self.files[path], re.S).group(0)
+            answer = re.search(r'<section class="card answer" id="lunar-new-year".*?</section>', self.files[path], re.S).group(0)
             self.assertIn('href="/">回首頁', answer, path)
 
     def test_year_without_lunar_new_year_is_unchanged(self):
@@ -472,6 +481,315 @@ class LunarNewYearAnswer(unittest.TestCase):
 
     def test_sitemap_lastmod_updated(self):
         self.assertIn("<lastmod>2026-12-18</lastmod>", self.files["sitemap.xml"])
+
+
+class LunarNewYearPage(unittest.TestCase):
+    """/2027/lunar-new-year/ 頁首有一句直接答案與小表（日期、星期、農曆、放假或補班），FAQ 第一題「2027 春節放幾天？」
+    與「2027 春節哪天補班？」同步進 FAQPage；/2027/ 與 /2027/calendar/ 連到 #answer；英文頁同步；/calendar/ 的 title、H1、canonical。"""
+
+    TODAY = date(2026, 12, 27)
+
+    @classmethod
+    def setUpClass(cls):
+        cls.years = gp.load_years()
+        cls.files = gp.render_site(cls.years, cls.TODAY, lastmod="2026-12-27")
+        cls.loaded = {y: gp.load_year(y) for y in cls.years}
+        cls.ym = gp.build_year(2027, cls.loaded)
+        cls.lny_run = gp.lny_info(cls.ym)["run"]
+
+    @staticmethod
+    def faq_map(html):
+        blocks = [json.loads(b) for b in re.findall(r'<script type="application/ld\+json">\n(.*?)\n</script>', html, re.S)]
+        faq = [b for b in blocks if b["@type"] == "FAQPage"]
+        assert len(faq) == 1
+        return [(q["name"], q["acceptedAnswer"]["text"]) for q in faq[0]["mainEntity"]]
+
+    def test_answer_sentence_and_table_come_from_data(self):
+        html = self.files["2027/lunar-new-year/index.html"]
+        sec = re.search(r'<section class="card answer" id="answer".*?</section>', html, re.S).group(0)
+        self.assertLess(html.index("</h1>"), html.index('id="answer"'))
+        self.assertIn(f"連放 <b>{self.lny_run['length']} 天</b>", sec)
+        for text in ("除夕", "大年初一", "初五", "補假", "恢復上班", "請 2 天", "共 11 天", "請 5 天", "共 16 天"):
+            self.assertIn(text, sec)
+        rows = re.findall(r"<tr[ >].*?</tr>", sec.split("<tbody>")[1], re.S)
+        self.assertEqual(len(rows), self.lny_run["length"] + 1)  # 連假每一天 + 連假後第一個上班日
+        for e, row in zip(self.lny_run["entries"], rows):
+            self.assertIn(f'datetime="{gp.parse_compact(e["date"]).isoformat()}"', row)
+            self.assertIn(f"週{e['week']}", row)
+        self.assertIn("放假：", rows[0])
+        self.assertIn("上班：連假後第一個上班日", rows[-1])
+        self.assertIn("沒有補班日", sec)
+        self.assertIn("14718", sec)
+        self.assertNotIn('id="dates-h"', html)  # 小表取代重複的「每一天」表
+
+    def test_faq_questions_and_json_ld(self):
+        html = self.files["2027/lunar-new-year/index.html"]
+        faqs = self.faq_map(html)
+        names = [q for q, _ in faqs]
+        self.assertEqual(names[0], "2027 春節放幾天？")
+        self.assertIn("2027 春節哪天補班？", names)
+        self.assertEqual(len(names), len(set(names)))
+        qa = dict(faqs)
+        self.assertIn("連放 7 天", qa["2027 春節放幾天？"])
+        self.assertIn("2027 年整年都沒有補班日", qa["2027 春節哪天補班？"])
+        self.assertIn("<h3>2027 春節放幾天？</h3>", html)
+        self.assertIn("<h3>2027 春節哪天補班？</h3>", html)
+
+    def test_other_run_pages_and_2026_unchanged(self):
+        self.assertNotIn('id="answer"', self.files["2027/tomb-sweeping/index.html"])
+        self.assertIn('id="dates-h"', self.files["2027/tomb-sweeping/index.html"])
+        self.assertNotIn('id="answer"', self.files["2026/lunar-new-year/index.html"])
+
+    def test_hub_and_poster_link_to_the_answer(self):
+        for path in ("2027/index.html", "2027/calendar/index.html"):
+            self.assertIn('href="/2027/lunar-new-year/#answer">2027 春節放幾天？', self.files[path], path)
+        self.assertIn('href="/en/2027/lunar-new-year/#answer">Lunar New Year 2027:', self.files["en/2027/index.html"])
+
+    def test_english_page_has_answer_without_roc_year(self):
+        html = self.files["en/2027/lunar-new-year/index.html"]
+        sec = re.search(r'<section class="card answer" id="answer".*?</section>', html, re.S).group(0)
+        for text in ("7 days off in a row", "Lunar New Year's Eve", "day 1 to day 5", "Work resumes on", "11 days in a row", "16 days in a row"):
+            self.assertIn(text, sec)
+        self.assertNotIn("民國", sec)
+        names = [q for q, _ in self.faq_map(html)]
+        self.assertEqual(names[0], "How many days off is Lunar New Year 2027 in Taiwan?")
+        self.assertIn("Is there a make-up workday for Lunar New Year 2027?", names)
+
+    def test_calendar_subscribe_page_meta(self):
+        html = self.files["calendar/index.html"]
+        h1 = "台灣行事曆 2026／2027：國定假日、連假、補班日查詢"
+        self.assertEqual(re.search(r"<title>(.*?)</title>", html).group(1), f"{h1}｜Taiwan Holidays")
+        self.assertIn(f"<h1>{h1}</h1>", html)
+        self.assertIn('<link rel="canonical" href="https://tw-holidays.gooliya.com/calendar/">', html)
+        desc = re.search(r'<meta name="description" content="([^"]*)"', html).group(1)
+        self.assertIn("國定假日、連假與補班日", desc)
+        self.assertNotIn("hreflang", html.replace('hreflang="en">EN', ""))  # 沒有英文版 /en/calendar/，不能亂加 hreflang
+        top = html[:html.index('id="subscribe-h"')]
+        for href in ('href="/2027/"', 'href="/2027/calendar/"', 'href="/2026/"'):
+            self.assertIn(href, top)
+        self.assertEqual(html.count('id="subscribe-h"'), 1)
+
+
+class NewYearAnswer(unittest.TestCase):
+    """2027 年度頁 #new-year 直接答案與三題 FAQ、首頁一題 FAQ：日期、天數、補班、前一年 12/31 全部取自資料；2026 年頁不動。"""
+
+    TODAY = date(2026, 12, 29)
+
+    @classmethod
+    def setUpClass(cls):
+        cls.years = gp.load_years()
+        cls.files = gp.render_site(cls.years, cls.TODAY, lastmod="2026-12-29")
+        cls.loaded = {y: gp.load_year(y) for y in cls.years}
+        cls.ym = gp.build_year(2027, cls.loaded)
+
+    @staticmethod
+    def faq_map(html):
+        blocks = [json.loads(b) for b in re.findall(r'<script type="application/ld\+json">\n(.*?)\n</script>', html, re.S)]
+        faq = [b for b in blocks if b["@type"] == "FAQPage"]
+        assert len(faq) == 1  # 只能有一份 FAQPage
+        return {q["name"]: q["acceptedAnswer"]["text"] for q in faq[0]["mainEntity"]}
+
+    def test_zh_hub_answer_matches_data(self):
+        html = self.files["2027/index.html"]
+        self.assertEqual(html.count('id="new-year"'), 1)
+        sec = html[html.index('id="new-year"'):]
+        sec = sec[:sec.index("</section>")]
+        text = re.sub(r"<[^>]+>", "", sec)
+        self.assertIn("2027 元旦連假：1/1（五）至 1/3（日），共 3 天", text)
+        self.assertIn("1/4（一） 恢復上班", text)
+        self.assertIn("2027 年整年都沒有補班日", text)
+        self.assertIn("2026 年 12/31（四） 是一般上班日", text)
+
+    def test_zh_faqs_in_single_faqpage(self):
+        faq = self.faq_map(self.files["2027/index.html"])
+        a = faq["2027 元旦連假是哪幾天？"]
+        self.assertIn("2027 元旦連假：1/1（五）至 1/3（日），共 3 天", a)
+        self.assertTrue(faq["2027 元旦連假要補班嗎？"].startswith("不用。"))
+        self.assertTrue(faq["2026 年 12/31 要上班嗎？"].startswith("要上班。"))
+        for q in ("2027 元旦連假是哪幾天？", "2027 元旦連假要補班嗎？", "2026 年 12/31 要上班嗎？"):
+            self.assertIn(f"<h3>{q}</h3>", self.files["2027/index.html"])
+
+    def test_answer_follows_data_not_text(self):
+        """12/31 與補班的答案由資料決定：改資料就跟著變。"""
+        run = gp.new_year_info(self.ym)
+        self.assertEqual((run["start"], run["end"], run["length"]), (date(2027, 1, 1), date(2027, 1, 3), 3))
+        fake = dict(self.ym, prev_calendar=[dict(e, isHoliday=True, description="補假") if e["date"] == "20261231" else e
+                                            for e in self.ym["prev_calendar"]])
+        self.assertTrue(gp.new_year_eve_text(fake).startswith("不用上班"))
+        self.assertIsNone(gp.new_year_eve_text(dict(self.ym, prev_calendar=None)))
+        self.assertEqual(len(gp.new_year_faqs(dict(self.ym, prev_calendar=None))), 2)  # 沒有前一年資料就不寫 12/31 那題
+
+    def test_all_runs_table_links_to_answer(self):
+        self.assertIn('href="#new-year">看元旦答案</a>', self.files["2027/index.html"])
+        self.assertIn('href="#new-year">See answer</a>', self.files["en/2027/index.html"])
+
+    def test_home_faq_has_one_new_year_question(self):
+        html = gp.render_index_html((gp.ROOT / "index.html").read_text(encoding="utf-8"), self.years, self.TODAY)
+        block = html[html.index(gp.HOME_FAQ_BLOCK[0]):html.index(gp.HOME_FAQ_BLOCK[1])]
+        data = json.loads(re.search(r">\s*(\{.*\})\s*</script>", block, re.S).group(1))
+        faq = {q["name"]: q["acceptedAnswer"]["text"] for q in data["mainEntity"]}
+        self.assertIn("2027 元旦連假：1/1（五）至 1/3（日），共 3 天", faq["2027 元旦連假是哪幾天？"])
+        visible = html[html.index(gp.HOME_FAQ_HTML_BLOCK[0]):html.index(gp.HOME_FAQ_HTML_BLOCK[1])]
+        self.assertEqual(visible.count(">2027 元旦連假是哪幾天？</summary>"), 1)
+
+    def test_english_hub_in_sync_without_roc_year(self):
+        html = self.files["en/2027/index.html"]
+        faq = self.faq_map(html)
+        self.assertIn("Jan 1 (Fri) to Jan 3 (Sun), 3 days off", faq["When is the New Year's Day holiday in Taiwan in 2027?"])
+        self.assertTrue(faq["Is there a make-up workday for New Year's Day 2027 in Taiwan?"].startswith("No."))
+        self.assertTrue(faq["Is December 31, 2026 a working day in Taiwan?"].startswith("Yes."))
+        sec = html[html.index('id="new-year"'):]
+        self.assertNotIn("民國", sec[:sec.index("</section>")])
+
+    def test_2026_hub_unchanged(self):
+        html = self.files["2026/index.html"]
+        self.assertNotIn('id="new-year"', html)
+        self.assertNotIn("元旦連假是哪幾天", html)
+
+
+class AllRunsTable(unittest.TestCase):
+    """/2027/ 頂部有「全年連假總表」（中英文）：每個連假一列，日期、天數、請假天數全由資料算出；
+    清明列只連到既有的 #qingming、不重複那張表；FAQ「2027 哪個連假最長？」同步進 JSON-LD；2026 與其他頁不動。"""
+
+    TODAY = date(2026, 12, 26)
+
+    @classmethod
+    def setUpClass(cls):
+        cls.years = gp.load_years()
+        cls.files = gp.render_site(cls.years, cls.TODAY, lastmod="2026-12-26")
+        cls.loaded = {y: gp.load_year(y) for y in cls.years}
+        cls.ym = gp.build_year(2027, cls.loaded)
+
+    @staticmethod
+    def table(html, name="all-runs"):
+        sec = re.search(rf'<section class="card answer" id="{name}".*?</section>', html, re.S).group(0)
+        return sec, re.findall(r"<tr>.*?</tr>", sec.split("<tbody>")[1], re.S)
+
+    def test_zh_table_has_one_row_per_run_from_data(self):
+        html = self.files["2027/index.html"]
+        sec, rows = self.table(html)
+        runs = self.ym["runs"]
+        self.assertEqual(len(rows), len(runs))
+        self.assertIn(f"{len(runs)} 個</b> 3 天以上的連假，合計 {sum(r['length'] for r in runs)} 天", sec)
+        self.assertIn("<caption>", sec)
+        self.assertIn('<th scope="col">', sec)
+        for r, row in zip(runs, rows):
+            self.assertIn(r["name"], row)
+            self.assertIn(f"<b>{r['length']} 天</b>", row)
+            self.assertIn(f'datetime="{r["start"].isoformat()}"', row)
+            self.assertIn(f'datetime="{r["end"].isoformat()}"', row)
+            best = r["plans"][0]
+            self.assertIn(f"請 {best['leaveSpent']} 天", row)
+            self.assertIn(f"連休 <b>{best['totalDaysOff']} 天</b>", row)
+        self.assertLess(html.index('id="all-runs"'), html.index('id="lunar-new-year"'))
+        self.assertLess(html.index('<h1>'), html.index('id="all-runs"'))
+
+    def test_qingming_row_links_to_existing_table_without_duplicating_it(self):
+        html = self.files["2027/index.html"]
+        _, rows = self.table(html)
+        qm_row = next(r for r in rows if "清明連假" in r)
+        self.assertIn(f'href="#{gp.QINGMING_ID}"', qm_row)
+        self.assertEqual(html.count('id="qingming"'), 1)
+        self.assertEqual(html.count('class="qm-table"'), 1)
+
+    def test_year_end_holiday_into_next_year_is_marked_not_guessed(self):
+        sec, _ = self.table(self.files["2027/index.html"])
+        self.assertIn("依公告為準", sec)
+        self.assertNotIn("2028/", sec)
+        self.assertNotIn("2028-", sec)
+        self.assertIn("端午節", sec)  # 單日假期另列
+        self.assertIn("14718", sec)
+
+    def test_longest_faq_in_json_ld_and_screen(self):
+        html = self.files["2027/index.html"]
+        blocks = [json.loads(b) for b in re.findall(r'<script type="application/ld\+json">\n(.*?)\n</script>', html, re.S)]
+        faq = [b for b in blocks if b["@type"] == "FAQPage"]
+        self.assertEqual(len(faq), 1)
+        qa = {q["name"]: q["acceptedAnswer"]["text"] for q in faq[0]["mainEntity"]}
+        a = qa["2027 哪個連假最長？"]
+        lg = self.ym["longest"]
+        self.assertIn(lg["name"], a)
+        self.assertIn(f"共 {lg['length']} 天", a)
+        self.assertIn("其次是", a)
+        self.assertIn("<h3>2027 哪個連假最長？</h3>", html)
+        self.assertEqual(len(qa), len(faq[0]["mainEntity"]))
+
+    def test_english_table_and_faq(self):
+        html = self.files["en/2027/index.html"]
+        sec, rows = self.table(html)
+        runs = self.ym["runs"]
+        self.assertEqual(len(rows), len(runs))
+        self.assertIn(f"{len(runs)} long weekends</b>", sec)
+        for r, row in zip(runs, rows):
+            self.assertIn(f"<b>{r['length']} days</b>", row)
+            best = r["plans"][0]
+            self.assertIn(f"{best['totalDaysOff']} days</b> in a row", row)
+        self.assertIn("official announcement", sec)
+        self.assertNotIn("民國", sec)
+        self.assertNotIn("117", sec)
+        self.assertIn("the next longest", html)
+
+    def test_2026_and_other_pages_unchanged(self):
+        for path in ("2026/index.html", "en/2026/index.html", "2027/calendar/index.html", "2027/tomb-sweeping/index.html"):
+            self.assertNotIn('id="all-runs"', self.files[path], path)
+        self.assertIn("2026 年最長的連假是哪一段？", self.files["2026/index.html"])
+
+
+class RocYearFaq(unittest.TestCase):
+    """2027 年度頁與年曆頁有「116 年（2027）國定假日有哪幾天？」與「117 年（2028）行事曆公布了嗎？」；
+    日期由資料產生、不放 2028 日期、不把 2027 寫成 117 年；英文頁只寫西元年；2026 不動。"""
+
+    TODAY = date(2026, 12, 22)
+
+    @classmethod
+    def setUpClass(cls):
+        cls.years = gp.load_years()
+        cls.files = gp.render_site(cls.years, cls.TODAY, lastmod="2026-12-22")
+        cls.loaded = {y: gp.load_year(y) for y in cls.years}
+        cls.ym = gp.build_year(2027, cls.loaded)
+
+    @staticmethod
+    def faq_map(html):
+        blocks = [json.loads(b) for b in re.findall(r'<script type="application/ld\+json">\n(.*?)\n</script>', html, re.S)]
+        faq = [b for b in blocks if b["@type"] == "FAQPage"]
+        assert len(faq) == 1
+        return {q["name"]: q["acceptedAnswer"]["text"] for q in faq[0]["mainEntity"]}
+
+    def test_zh_pages_list_every_holiday_from_data(self):
+        for page in ("2027/index.html", "2027/calendar/index.html"):
+            html = self.files[page]
+            a = self.faq_map(html)["116 年（2027）國定假日有哪幾天？"]
+            self.assertIn(f"共有 {len(self.ym['holidays'])} 筆放假紀錄", a)
+            for h in self.ym["holidays"]:
+                d = gp.parse_compact(h["date"])
+                self.assertIn(f"{gp.mdw(d)}{h['description']}", a)
+            self.assertIn("<h3>116 年（2027）國定假日有哪幾天？</h3>", html)
+
+    def test_next_year_question_has_no_2028_dates(self):
+        for page in ("2027/index.html", "2027/calendar/index.html"):
+            html = self.files[page]
+            a = self.faq_map(html)["117 年（2028）行事曆公布了嗎？"]
+            self.assertIn("還沒有公布", a)
+            self.assertNotRegex(a, r"2028[/年-]\d|2028-\d")
+            self.assertNotIn("民國 116 年就是西元 2028", a)
+            self.assertLess(html.index("<h3>116 年（2027）"), html.index("<h3>117 年（2028）"))
+
+    def test_next_year_question_disappears_when_next_year_has_data(self):
+        self.assertIsNone(gp.next_roc_faq(self.ym, [2026, 2027, 2028]))
+        self.assertIsNotNone(gp.next_roc_faq(self.ym, [2026, 2027]))
+
+    def test_2026_pages_unchanged(self):
+        for page in ("2026/index.html", "2026/calendar/index.html"):
+            self.assertNotIn("國定假日有哪幾天？", self.files[page])
+            self.assertNotIn("行事曆公布了嗎", self.files[page])
+
+    def test_english_pages_use_gregorian_year_only(self):
+        for page in ("en/2027/index.html", "en/2027/calendar/index.html"):
+            html = self.files[page]
+            a = self.faq_map(html)["Which days are public holidays in Taiwan in 2027?"]
+            self.assertIn(f"{len(self.ym['holidays'])} holiday entries", a)
+            self.assertNotIn("117", html)
+            self.assertNotIn("民國", a)
 
 
 class QingmingAnswer(unittest.TestCase):
@@ -516,7 +834,7 @@ class QingmingAnswer(unittest.TestCase):
         self.assertEqual(len(names), len(set(names)))
         self.assertIn("<h3>2027 清明連假是哪幾天？</h3>", html)
         self.assertLess(html.index('<section class="card faq"'), html.index("<h3>2027 清明連假是哪幾天？</h3>"))
-        self.assertEqual(html[html.index('<section class="card faq"'):].count("<h3>"), 12)
+        self.assertEqual(html[html.index('<section class="card faq"'):].count("<h3>"), 17)  # 12 題 + 民國年 2 題 + 元旦 3 題
 
     def test_zh_faq_screen_text_matches_json_ld(self):
         html = self.files["2027/index.html"]
@@ -662,7 +980,7 @@ class LeaveGuide(unittest.TestCase):
         self.assertEqual(len(faq), 1)
         ld = [(q["name"], q["acceptedAnswer"]["text"]) for q in faq[0]["mainEntity"]]
         screen = re.findall(r"<h3>(.*?)</h3><p>(.*?)</p>", html.split('aria-labelledby="faq-h"')[1], re.S)
-        self.assertEqual(len(ld), 10)  # 既有 7 題 + 新增 3 題
+        self.assertEqual(len(ld), 12)  # 既有 7 題 + 請假攻略 3 題 + 民國年 2 題
         self.assertEqual(len(screen), len(ld))
         import html as htmllib
         for (q, a), (sq, sa) in zip(ld, screen):
@@ -675,7 +993,7 @@ class LeaveGuide(unittest.TestCase):
     def test_other_pages_unchanged(self):
         for path in ("2026/calendar/index.html", "en/2026/calendar/index.html", "en/2027/calendar/index.html", "2027/index.html", "2026/index.html"):
             html = self.files[path]
-            self.assertNotIn("leave-guide", html, path)
+            self.assertNotIn('id="leave-guide"', html, path)  # /2027/ 只連到年曆頁的 #leave-guide，不重複放整張表
             self.assertNotIn("leave-table", html, path)
         self.assertEqual(len(re.findall(r"<h3>", self.files["2026/calendar/index.html"])), 3)
 
@@ -688,6 +1006,100 @@ class LeaveGuide(unittest.TestCase):
         self.assertIn('<link rel="canonical" href="https://tw-holidays.gooliya.com/2027/calendar/">', html)
         self.assertIn("<h1>2027 年行事曆（民國 116 年）</h1>", html)
         self.assertEqual(html.count('hreflang="x-default"'), 1)
+
+
+class TodayAnswer(unittest.TestCase):
+    """首頁（中英）H1 下的「今天台灣放假嗎？」：靜態只寫接下來的假日，不寫死今天的結果；FAQ 第一題、description 同步。"""
+
+    TODAY = date(2026, 12, 23)
+
+    @classmethod
+    def setUpClass(cls):
+        cls.years = gp.load_years()
+        cls.loaded = {y: gp.load_year(y) for y in cls.years}
+        cls.src = (gp.ROOT / "index.html").read_text(encoding="utf-8")
+        cls.home = gp.render_index_html(cls.src, cls.years, cls.TODAY)
+        cls.en = gp.render_site(cls.years, cls.TODAY)["en/index.html"]
+
+    @staticmethod
+    def block(html, markers):
+        return html[html.index(markers[0]):html.index(markers[1])]
+
+    def test_upcoming_list_from_data(self):
+        items = gp.upcoming_runs(self.loaded, self.TODAY)
+        self.assertEqual(len(items), gp.UPCOMING_LIMIT)
+        self.assertEqual([(i["start"], i["end"], i["length"], i["name"]) for i in items[:3]], [
+            (date(2026, 12, 25), date(2026, 12, 27), 3, "行憲紀念日連假"),
+            (date(2027, 1, 1), date(2027, 1, 3), 3, "元旦連假"),
+            (date(2027, 2, 4), date(2027, 2, 10), 7, "春節連假"),
+        ])
+        html = self.block(self.home, gp.TODAY_ANSWER_BLOCK)
+        self.assertIn('data-start="2027-01-01" data-end="2027-01-03"', html)
+        self.assertIn('data-start="2027-02-04" data-end="2027-02-10"', html)
+        self.assertIn("連放 7 天", html)
+
+    def test_past_runs_dropped_and_short_holidays_included(self):
+        items = gp.upcoming_runs(self.loaded, date(2027, 5, 15))
+        self.assertTrue(all(i["end"] >= date(2027, 5, 15) for i in items))
+        self.assertEqual(items[0]["name"], "端午節")  # 週三單日假日，沒有連假頁
+        self.assertEqual((items[0]["start"], items[0]["length"], items[0]["run"]), (date(2027, 6, 9), 1, None))
+        self.assertEqual(gp.upcoming_runs(self.loaded, date(2027, 12, 20), limit=3)[0]["start"], date(2027, 12, 24))
+        self.assertEqual(gp.upcoming_runs(self.loaded, date(2027, 12, 31)), [])  # 資料用完：清單空，區塊仍可渲染
+        self.assertIn('id="todayAnswerNow"', gp.render_today_answer([], self.years, self.TODAY))
+
+    def test_static_html_never_hardcodes_todays_result(self):
+        html = self.block(self.home, gp.TODAY_ANSWER_BLOCK)
+        for phrase in ("今天放假", "今天不放假", "今天要補班", "一般上班日", "恢復上班"):
+            self.assertNotIn(phrase, html)
+        self.assertIn('id="todayAnswerNow"', html)
+        self.assertIn("頁面載入後會依台灣時間", html)
+        self.assertIn('<script src="/today-answer.js?v=1" defer></script>', html)
+
+    def test_answer_block_directly_after_header_h1(self):
+        i_h1, i_end = self.home.index("<h1"), self.home.index("</header>")
+        i_block = self.home.index(gp.TODAY_ANSWER_BLOCK[0])
+        self.assertLess(i_h1, i_end)
+        self.assertLess(i_end, i_block)
+        self.assertLess(i_block, self.home.index('id="toolbar"'))
+
+    def test_faq_first_question_matches_json_ld(self):
+        ld = json.loads(re.search(r'<script type="application/ld\+json">\s*(\{.*?\})\s*</script>',
+                                   self.block(self.home, gp.HOME_FAQ_BLOCK), re.S).group(1))
+        first = ld["mainEntity"][0]
+        self.assertEqual(first["name"], "今天台灣放假嗎？")
+        text = first["acceptedAnswer"]["text"]
+        for phrase in ("週六、週日", "國定假日", "補假", "補班日", "台灣時間"):
+            self.assertIn(phrase, text)
+        for phrase in ("今天放假", "今天不放假"):  # 不寫死某一天的結果
+            self.assertNotIn(phrase, text)
+        visible = self.block(self.home, gp.HOME_FAQ_HTML_BLOCK)
+        self.assertLess(visible.index("今天台灣放假嗎？"), visible.index('id="faqHolidaysQ"'))
+        for ident in gp.HOME_FAQ_IDS:  # app.js 依 id 改寫的三題仍在
+            self.assertIn(f'id="{ident}Q"', visible)
+
+    def test_description_has_guoding_jiari_and_stays_short(self):
+        desc = re.search(r'<meta name="description"\s+content="([^"]*)"', self.home).group(1)
+        self.assertIn("國定假日", desc)
+        self.assertIn("今天台灣放假嗎？", desc)
+        self.assertLessEqual(len(desc), 160)
+
+    def test_idempotent_and_marker_required(self):
+        self.assertEqual(gp.render_index_html(self.home, self.years, self.TODAY), self.home)
+        with self.assertRaises(SystemExit):
+            gp.render_index_html(self.src.replace(gp.TODAY_ANSWER_BLOCK[0], ""), self.years, self.TODAY)
+
+    def test_english_home_mirrors_structure(self):
+        self.assertIn('id="todayAnswer"', self.en)
+        self.assertIn('data-lang="en"', self.en)
+        self.assertIn("<h2 id=\"todayAnswerTitle\">Is today a public holiday in Taiwan?</h2>", self.en)
+        self.assertIn('data-start="2027-02-04" data-end="2027-02-10" data-name="Lunar New Year holiday" data-days="7"', self.en)
+        self.assertIn('<script src="/today-answer.js?v=1" defer></script>', self.en)
+        self.assertLess(self.en.index("<h1>"), self.en.index('id="todayAnswer"'))
+        ld = json.loads(re.findall(r'<script type="application/ld\+json">\s*(\{.*?\})\s*</script>', self.en, re.S)[-1])
+        self.assertEqual(ld["@type"], "FAQPage")
+        self.assertEqual(ld["mainEntity"][0]["name"], "Is today a public holiday in Taiwan?")
+        for phrase in ("Yes, today", "No, today", "regular working day"):
+            self.assertNotIn(phrase, self.en)
 
 
 if __name__ == "__main__":

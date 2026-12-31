@@ -4,7 +4,7 @@
     "title": "Taiwan Holidays Static JSON API",
     "version": "1.0.0",
     "summary": "台灣國定假日、補班日與農民曆的靜態 JSON 資料（經 jsDelivr CDN 提供）。",
-    "description": "台灣國定假日、補班日與農民曆資料。這些是 GitHub repo `imsyuan/taiwan-holidays` 的 `data/` 目錄下的靜態檔案，透過 jsDelivr CDN 提供，免金鑰。資料每月由 GitHub Actions 從政府資料開放平台（資料集 14718，行政院人事行政總處）同步。沒有該年度檔案時回 404，代表尚無官方資料。\n\n日期格式為 `YYYYMMDD`。中文檔含 `lunar` 欄位，英文檔完全不含 `lunar`。\n\n如需工作日計算（N 個工作天後、區間工作日數、請假最佳化），請改用 remote MCP server：https://mcp.tw-holidays.gooliya.com/mcp（Streamable HTTP，無需認證；不屬於本 OpenAPI 描述範圍）。\n\n授權：程式碼為 MIT；資料原始來源為政府資料開放授權條款第1版，本專案以 CC BY 4.0 釋出，引用請標示政府資料開放平台／行政院人事行政總處與本專案。",
+    "description": "台灣國定假日、補班日與農民曆資料。這些是 GitHub repo `imsyuan/taiwan-holidays` 的 `data/` 目錄下的靜態檔案，透過 jsDelivr CDN 提供，免金鑰。資料每週由 GitHub Actions 從政府資料開放平台（資料集 14718，行政院人事行政總處）同步。沒有該年度檔案時回 404，代表尚無官方資料。\n\n日期格式為 `YYYYMMDD`。中文檔含 `lunar` 欄位，英文檔完全不含 `lunar`。\n\n如需工作日計算（N 個工作天後、區間工作日數、請假最佳化），請改用 remote MCP server：https://mcp.tw-holidays.gooliya.com/mcp（Streamable HTTP，無需認證；不屬於本 OpenAPI 描述範圍）。\n\n授權：程式碼為 MIT；資料原始來源為政府資料開放授權條款第1版，本專案以 CC BY 4.0 釋出，引用請標示政府資料開放平台／行政院人事行政總處與本專案。",
     "license": {
       "name": "CC BY 4.0 (data); MIT (code)",
       "url": "https://github.com/imsyuan/taiwan-holidays"

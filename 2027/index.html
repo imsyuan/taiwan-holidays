@@ -54,6 +54,19 @@
             .qm-table tbody td::before { content: attr(data-label) "："; color: var(--muted); font-size: 0.85rem; }
         }
     </style>
+    <style>
+        .runs-table th, .runs-table td { white-space: normal; }
+        .runs-table td small { display: block; color: var(--muted); }
+        .runs-table td.leave-days { white-space: nowrap; }
+        @media (max-width: 47.99rem) {
+            .runs-table, .runs-table tbody, .runs-table tr, .runs-table th, .runs-table td { display: block; }
+            .runs-table caption, .runs-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+            .runs-table tbody tr { border: 1px solid var(--border); border-radius: var(--radius); padding: 0.6rem 0.8rem; margin: 0 0 0.75rem; }
+            .runs-table tbody th, .runs-table tbody td { border: 0; padding: 0.15rem 0; }
+            .runs-table tbody th { font-size: 1.05rem; font-weight: 700; }
+            .runs-table tbody td::before { content: attr(data-label) "："; color: var(--muted); font-size: 0.85rem; }
+        }
+    </style>
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -89,6 +102,38 @@
     },
     {
       "@type": "Question",
+      "name": "116 年（2027）國定假日有哪幾天？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "民國 116 年就是西元 2027 年。依政府公告的辦公日曆，116 年（2027）共有 24 筆放假紀錄（含 8 天補假）：1/1（五）開國紀念日、2/4（四）小年夜、2/5（五）農曆除夕、2/6（六）春節、2/7（日）春節、2/8（一）春節、2/9（二）補假、2/10（三）補假、2/28（日）和平紀念日、3/1（一）補假、4/4（日）兒童節、4/5（一）清明節、4/6（二）補假、4/30（五）補假、5/1（六）勞動節、6/9（三）端午節、9/15（三）中秋節、9/28（二）孔子誕辰紀念日/教師節、10/10（日）國慶日、10/11（一）補假、10/25（一）臺灣光復暨金門古寧頭大捷紀念日、12/24（五）補假、12/25（六）行憲紀念日、12/31（五）補假。全年沒有補班日。"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "2027 元旦連假是哪幾天？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "2027 元旦連假：1/1（五）至 1/3（日），共 3 天。每天：1/1（五）開國紀念日、1/2（六）週末、1/3（日）週末。1/4（一） 恢復上班。請假：請 5 天（1/4（一）、1/5（二）、1/6（三）、1/7（四）、1/8（五）），可從 1/1（五） 連休到 1/10（日），共 10 天。以上是政府行政機關辦公日曆；民間企業依勞動基準法與公司規定，放假天數以雇主公告為準。"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "2027 元旦連假要補班嗎？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "不用。2027 年整年都沒有補班日，元旦連假前後照常週休，不需要補上班。"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "2026 年 12/31 要上班嗎？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "要上班。依辦公日曆，2026 年 12/31（四） 是一般上班日，沒有補假也沒有調整上班；元旦連假從 1/1（五） 才開始。以上是政府行政機關辦公日曆；民間企業以雇主公告為準。"
+      }
+    },
+    {
+      "@type": "Question",
       "name": "2027 年有幾個連假？有哪些？",
       "acceptedAnswer": {
         "@type": "Answer",
@@ -97,10 +142,10 @@
     },
     {
       "@type": "Question",
-      "name": "2027 年最長的連假是哪一段？",
+      "name": "2027 哪個連假最長？",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "2027 年最長的連假是春節連假：2 月 4 日（週四） 至 2 月 10 日（週三），共 7 天。若在前後請 5 天假，最長可連休 16 天。"
+        "text": "2027 年最長的連假是春節連假：2 月 4 日（週四） 至 2 月 10 日（週三），共 7 天。全年 8 個連假裡，其次是清明連假（4/3–4/6），4 天；其餘 6 個都是 3 天。若在前後請 5 天假，最長可連休 16 天。"
       }
     },
     {
@@ -169,10 +214,18 @@
     },
     {
       "@type": "Question",
+      "name": "117 年（2028）行事曆公布了嗎？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "民國 117 年就是西元 2028 年。截至目前，本站資料只到 2027 年，行政院人事行政總處還沒有公布 117 年（2028）的辦公日曆，所以這裡不放任何 2028 年的假日日期。人事行政總處通常在前一年公布隔年的辦公日曆；公布後本站會同步更新，並新增 2028 年頁面。"
+      }
+    },
+    {
+      "@type": "Question",
       "name": "2027 年的國定假日資料從哪裡來？可以用程式讀取嗎？",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "資料來自政府資料開放平台的「中華民國政府行政機關辦公日曆表」（行政院人事行政總處，資料集 14718），每月自動同步。程式可直接讀取 JSON：https://cdn.jsdelivr.net/gh/imsyuan/taiwan-holidays/data/2027/holidays.json（國定假日）、https://cdn.jsdelivr.net/gh/imsyuan/taiwan-holidays/data/2027/makeup-workdays.json（補班日）、https://cdn.jsdelivr.net/gh/imsyuan/taiwan-holidays/data/2027.json（全年逐日）；AI agent 可透過 MCP server https://mcp.tw-holidays.gooliya.com/mcp 計算工作日與請假方案。"
+        "text": "資料來自政府資料開放平台的「中華民國政府行政機關辦公日曆表」（行政院人事行政總處，資料集 14718），每週自動同步。程式可直接讀取 JSON：https://cdn.jsdelivr.net/gh/imsyuan/taiwan-holidays/data/2027/holidays.json（國定假日）、https://cdn.jsdelivr.net/gh/imsyuan/taiwan-holidays/data/2027/makeup-workdays.json（補班日）、https://cdn.jsdelivr.net/gh/imsyuan/taiwan-holidays/data/2027.json（全年逐日）；AI agent 可透過 MCP server https://mcp.tw-holidays.gooliya.com/mcp 計算工作日與請假方案。"
       }
     }
   ]
@@ -257,6 +310,24 @@
 
 <nav class="breadcrumb" aria-label="麵包屑"><ol><li><a href="/">首頁</a></li><li aria-current="page">2027 年國定假日</li></ol></nav>
 <h1>2027 連假與國定假日：民國 116 年行事曆、請假攻略</h1>
+<section class="card answer" id="all-runs" aria-labelledby="all-runs-h">
+<h2 id="all-runs-h">2027 全年連假總表：哪些連假、放幾天、要請幾天</h2>
+<p class="answer-lead">2027 年台灣有 <b>8 個</b> 3 天以上的連假，合計 29 天；最長是春節連假（<time datetime="2027-02-04">2/4（四）</time>–<time datetime="2027-02-10">2/10（三）</time>，連放 <b>7 天</b>）。</p>
+<div class="table-wrap"><table class="runs-table">
+<caption>2027 年台灣 3 天以上連假：放假日期、連放天數、最划算的請法</caption>
+<thead><tr><th scope="col">連假</th><th scope="col">放假日期</th><th scope="col">連放幾天</th><th scope="col">最划算的請法</th></tr></thead>
+<tbody>
+<tr><th scope="row" data-label="連假"><a href="/2027/new-year/">元旦連假</a> <a class="note" href="#new-year">看元旦答案</a></th><td data-label="放假日期"><time datetime="2027-01-01">1/1（五）</time>–<time datetime="2027-01-03">1/3（日）</time></td><td class="leave-days" data-label="連放幾天"><b>3 天</b></td><td data-label="最划算的請法"><b>請 5 天</b>，連休 <b>10 天</b>（<time datetime="2027-01-01">1/1（五）</time>–<time datetime="2027-01-10">1/10（日）</time>）</td></tr>
+<tr><th scope="row" data-label="連假"><a href="/2027/lunar-new-year/">春節連假</a> <a class="note" href="#lunar-new-year">看春節答案</a></th><td data-label="放假日期"><time datetime="2027-02-04">2/4（四）</time>–<time datetime="2027-02-10">2/10（三）</time></td><td class="leave-days" data-label="連放幾天"><b>7 天</b></td><td data-label="最划算的請法"><b>請 2 天</b>，連休 <b>11 天</b>（<time datetime="2027-02-04">2/4（四）</time>–<time datetime="2027-02-14">2/14（日）</time>）</td></tr>
+<tr><th scope="row" data-label="連假"><a href="/2027/peace-memorial-day/">二二八和平紀念日連假</a></th><td data-label="放假日期"><time datetime="2027-02-27">2/27（六）</time>–<time datetime="2027-03-01">3/1（一）</time></td><td class="leave-days" data-label="連放幾天"><b>3 天</b></td><td data-label="最划算的請法"><b>請 4 天</b>，連休 <b>9 天</b>（<time datetime="2027-02-27">2/27（六）</time>–<time datetime="2027-03-07">3/7（日）</time>）</td></tr>
+<tr><th scope="row" data-label="連假"><a href="/2027/tomb-sweeping/">清明連假</a> <a class="note" href="#qingming">看清明對照表</a></th><td data-label="放假日期"><time datetime="2027-04-03">4/3（六）</time>–<time datetime="2027-04-06">4/6（二）</time></td><td class="leave-days" data-label="連放幾天"><b>4 天</b></td><td data-label="最划算的請法"><b>請 3 天</b>，連休 <b>9 天</b>（<time datetime="2027-04-03">4/3（六）</time>–<time datetime="2027-04-11">4/11（日）</time>）</td></tr>
+<tr><th scope="row" data-label="連假"><a href="/2027/labor-day/">勞動節連假</a></th><td data-label="放假日期"><time datetime="2027-04-30">4/30（五）</time>–<time datetime="2027-05-02">5/2（日）</time></td><td class="leave-days" data-label="連放幾天"><b>3 天</b></td><td data-label="最划算的請法"><b>請 4 天</b>，連休 <b>9 天</b>（<time datetime="2027-04-24">4/24（六）</time>–<time datetime="2027-05-02">5/2（日）</time>）</td></tr>
+<tr><th scope="row" data-label="連假"><a href="/2027/national-day/">國慶連假</a></th><td data-label="放假日期"><time datetime="2027-10-09">10/9（六）</time>–<time datetime="2027-10-11">10/11（一）</time></td><td class="leave-days" data-label="連放幾天"><b>3 天</b></td><td data-label="最划算的請法"><b>請 4 天</b>，連休 <b>9 天</b>（<time datetime="2027-10-09">10/9（六）</time>–<time datetime="2027-10-17">10/17（日）</time>）</td></tr>
+<tr><th scope="row" data-label="連假"><a href="/2027/taiwan-retrocession-day/">光復節連假</a></th><td data-label="放假日期"><time datetime="2027-10-23">10/23（六）</time>–<time datetime="2027-10-25">10/25（一）</time></td><td class="leave-days" data-label="連放幾天"><b>3 天</b></td><td data-label="最划算的請法"><b>請 4 天</b>，連休 <b>9 天</b>（<time datetime="2027-10-23">10/23（六）</time>–<time datetime="2027-10-31">10/31（日）</time>）</td></tr>
+<tr><th scope="row" data-label="連假"><a href="/2027/constitution-day/">行憲紀念日連假</a></th><td data-label="放假日期"><time datetime="2027-12-24">12/24（五）</time>–<time datetime="2027-12-26">12/26（日）</time></td><td class="leave-days" data-label="連放幾天"><b>3 天</b></td><td data-label="最划算的請法"><b>請 4 天</b>，連休 <b>9 天</b>（<time datetime="2027-12-18">12/18（六）</time>–<time datetime="2027-12-26">12/26（日）</time>）</td></tr>
+</tbody></table></div>
+<p class="note">另有 端午節 <time datetime="2027-06-09">6/9（三）</time>、中秋節 <time datetime="2027-09-15">9/15（三）</time>、孔子誕辰紀念日/教師節 <time datetime="2027-09-28">9/28（二）</time> 是單日假期，沒有連成 3 天，請假方案看<a href="/2027/calendar/#leave-guide">2027 年曆頁的全年請假攻略</a>。</p><p class="note">12/31（五）的假期會接到 2028 年初；2028 年的放假日人事行政總處尚未公布，依公告為準，本表不列入。</p><p class="note">資料依行政院人事行政總處辦公日曆（<a href="https://data.gov.tw/dataset/14718" rel="noopener noreferrer">政府資料開放平台資料集 14718</a>）整理，每週同步；「最划算」是每請 1 天換到最多連休的方案，週末與其他假日都算進連休；實際放假以政府最終公告為準。</p>
+</section>
 <section class="card answer" id="lunar-new-year" aria-labelledby="lny-h">
 <h2 id="lny-h">2027 春節連假放幾天？7 天，2/4–2/10</h2>
 <p class="answer-lead">2027 年春節連假（過年）連放 <b>7 天</b>，從 <time datetime="2027-02-04">2/4（四）</time> 放到 <time datetime="2027-02-10">2/10（三）</time>，包含小年夜、農曆除夕、春節、補假與 2 天週末。農曆除夕是 <time datetime="2027-02-05">2/5（五）</time>，大年初一是 <time datetime="2027-02-06">2/6（六）</time>。</p>
@@ -267,7 +338,7 @@
 <li><b>228、清明連假：</b>二二八和平紀念日連假是 2 月 27 日（週六） 至 3 月 1 日（週一），共 3 天，包含和平紀念日、補假；請 4 天（3/2（二）、3/3（三）、3/4（四）、3/5（五）），可從 2/27（六） 連休到 3/7（日），共 9 天。清明連假是 4 月 3 日（週六） 至 4 月 6 日（週二），共 4 天，包含兒童節、清明節、補假；請 3 天（4/7（三）、4/8（四）、4/9（五）），可從 4/3（六） 連休到 4/11（日），共 9 天。</li>
 </ul>
 <p class="note">以上是政府行政機關辦公日曆（行政院人事行政總處）；民間企業依勞動基準法與公司規定，放假天數以雇主公告為準。
-<a href="/2027/lunar-new-year/">2027 春節連假完整請假攻略與逐日表</a>・<a href="/en/2027/#lunar-new-year" hreflang="en">Lunar New Year 2027 (English)</a>・<a href="/">回首頁互動行事曆</a></p>
+<a href="/2027/lunar-new-year/#answer">2027 春節放幾天？每天放假或上班的小表、補班與請假完整答案</a>・<a href="/en/2027/#lunar-new-year" hreflang="en">Lunar New Year 2027 (English)</a>・<a href="/">回首頁互動行事曆</a></p>
 </section>
 <section class="card answer" id="qingming" aria-labelledby="qingming-h">
 <h2 id="qingming-h">2027 清明連假是哪幾天？4/3–4/6 放 4 天</h2>
@@ -287,6 +358,17 @@
 </ul>
 <p class="note">以上是政府行政機關辦公日曆（行政院人事行政總處）；民間企業依勞動基準法與公司規定，放假天數以雇主公告為準。
 <a href="/2027/tomb-sweeping/">2027 清明連假完整請假攻略與逐日表</a>・<a href="/en/2027/#qingming" hreflang="en">Tomb Sweeping Day 2027 (English)</a>・<a href="/">回首頁互動行事曆</a></p>
+</section>
+<section class="card answer" id="new-year" aria-labelledby="new-year-h">
+<h2 id="new-year-h">2027 元旦連假是哪幾天？1/1–1/3 放 3 天</h2>
+<p class="answer-lead">2027 元旦連假：1/1（五）至 1/3（日），共 3 天。每天：<time datetime="2027-01-01">1/1（五）</time>開國紀念日、<time datetime="2027-01-02">1/2（六）</time>週末、<time datetime="2027-01-03">1/3（日）</time>週末。<time datetime="2027-01-04">1/4（一）</time> 恢復上班。</p>
+<ul>
+<li><b>補班：</b>不用。2027 年整年都沒有補班日，元旦連假前後照常週休，不需要補上班。</li>
+<li><b>2026 年 12/31：</b>要上班。依辦公日曆，2026 年 12/31（四） 是一般上班日，沒有補假也沒有調整上班；元旦連假從 1/1（五） 才開始。</li>
+<li><b>請假：</b>請 5 天（1/4（一）、1/5（二）、1/6（三）、1/7（四）、1/8（五）），可從 1/1（五） 連休到 1/10（日），共 10 天。</li>
+</ul>
+<p class="note">以上是政府行政機關辦公日曆（行政院人事行政總處）；民間企業依勞動基準法與公司規定，放假天數以雇主公告為準。
+<a href="/2027/new-year/">2027 元旦連假完整請假攻略與逐日表</a>・<a href="/en/2027/#new-year" hreflang="en">New Year's Day 2027 (English)</a>・<a href="/">回首頁互動行事曆</a></p>
 </section>
 <p class="lead">2027 年（民國 116 年）共有 8 個 3 天以上的連假，合計 29 天：<a href="/2027/new-year/">元旦連假</a> 1/1–1/3（3 天）、<a href="/2027/lunar-new-year/">春節連假</a> 2/4–2/10（7 天）、<a href="/2027/peace-memorial-day/">二二八和平紀念日連假</a> 2/27–3/1（3 天）、<a href="/2027/tomb-sweeping/">清明連假</a> 4/3–4/6（4 天）、<a href="/2027/labor-day/">勞動節連假</a> 4/30–5/2（3 天）、<a href="/2027/national-day/">國慶連假</a> 10/9–10/11（3 天）、<a href="/2027/taiwan-retrocession-day/">光復節連假</a> 10/23–10/25（3 天）、<a href="/2027/constitution-day/">行憲紀念日連假</a> 12/24–12/26（3 天）。最長的是<a href="/2027/lunar-new-year/">春節連假</a>（<time datetime="2027-02-04">2/4（四）</time> 至 <time datetime="2027-02-10">2/10（三）</time>，連續 7 天）。</p>
 <p>2027 年台灣的辦公日曆共 365 天：放假 121 天（含週六、週日）、上班 244 天。政府公告的放假紀錄有 24 筆（含 8 天補假、7 個落在週末的假日）。2027 年沒有任何補班日。依本站資料，2026 年起政府公告的辦公日曆都沒有補班日，國定假日遇上週六、週日時改以「補假」處理，也沒有過去那種需要週六補班的「彈性放假」。</p>
@@ -380,8 +462,12 @@
 </section>
 <section class="card faq" aria-labelledby="faq-h"><h2 id="faq-h">常見問題</h2>
 <h3>2027 清明連假是哪幾天？</h3><p>2027 清明連假是 4 月 3 日（週六） 至 4 月 6 日（週二），連放 4 天：4/3（六）週末、4/4（日）兒童節、4/5（一）清明節、4/6（二）補假。4/7（三） 恢復上班。4/4（日）兒童節落在週末，政府在 4/6（二） 補假。補班：不用。2027 年整年都沒有補班日，清明連假前後照常週休，不需要補上班。請假：最省假：請 3 天（4/7（三）、4/8（四）、4/9（五）），可從 4/3（六） 連休到 4/11（日），共 9 天；再多請一點：請 5 天（3/29（一）、3/30（二）、3/31（三）、4/1（四）、4/2（五）），可從 3/27（六） 連休到 4/6（二），共 11 天；前後都請：請 8 天（3/29（一）、3/30（二）、3/31（三）、4/1（四）、4/2（五）、4/7（三）、4/8（四）、4/9（五）），可從 3/27（六） 連休到 4/11（日），共 16 天。以上是政府行政機關辦公日曆；民間企業依勞動基準法與公司規定，放假天數以雇主公告為準。</p>
+<h3>116 年（2027）國定假日有哪幾天？</h3><p>民國 116 年就是西元 2027 年。依政府公告的辦公日曆，116 年（2027）共有 24 筆放假紀錄（含 8 天補假）：1/1（五）開國紀念日、2/4（四）小年夜、2/5（五）農曆除夕、2/6（六）春節、2/7（日）春節、2/8（一）春節、2/9（二）補假、2/10（三）補假、2/28（日）和平紀念日、3/1（一）補假、4/4（日）兒童節、4/5（一）清明節、4/6（二）補假、4/30（五）補假、5/1（六）勞動節、6/9（三）端午節、9/15（三）中秋節、9/28（二）孔子誕辰紀念日/教師節、10/10（日）國慶日、10/11（一）補假、10/25（一）臺灣光復暨金門古寧頭大捷紀念日、12/24（五）補假、12/25（六）行憲紀念日、12/31（五）補假。全年沒有補班日。</p>
+<h3>2027 元旦連假是哪幾天？</h3><p>2027 元旦連假：1/1（五）至 1/3（日），共 3 天。每天：1/1（五）開國紀念日、1/2（六）週末、1/3（日）週末。1/4（一） 恢復上班。請假：請 5 天（1/4（一）、1/5（二）、1/6（三）、1/7（四）、1/8（五）），可從 1/1（五） 連休到 1/10（日），共 10 天。以上是政府行政機關辦公日曆；民間企業依勞動基準法與公司規定，放假天數以雇主公告為準。</p>
+<h3>2027 元旦連假要補班嗎？</h3><p>不用。2027 年整年都沒有補班日，元旦連假前後照常週休，不需要補上班。</p>
+<h3>2026 年 12/31 要上班嗎？</h3><p>要上班。依辦公日曆，2026 年 12/31（四） 是一般上班日，沒有補假也沒有調整上班；元旦連假從 1/1（五） 才開始。以上是政府行政機關辦公日曆；民間企業以雇主公告為準。</p>
 <h3>2027 年有幾個連假？有哪些？</h3><p>2027 年（民國 116 年）共有 8 個 3 天以上的連假（含週末），合計 29 天：元旦連假 1/1–1/3（3 天）、春節連假 2/4–2/10（7 天）、二二八和平紀念日連假 2/27–3/1（3 天）、清明連假 4/3–4/6（4 天）、勞動節連假 4/30–5/2（3 天）、國慶連假 10/9–10/11（3 天）、光復節連假 10/23–10/25（3 天）、行憲紀念日連假 12/24–12/26（3 天）。</p>
-<h3>2027 年最長的連假是哪一段？</h3><p>2027 年最長的連假是春節連假：2 月 4 日（週四） 至 2 月 10 日（週三），共 7 天。若在前後請 5 天假，最長可連休 16 天。</p>
+<h3>2027 哪個連假最長？</h3><p>2027 年最長的連假是春節連假：2 月 4 日（週四） 至 2 月 10 日（週三），共 7 天。全年 8 個連假裡，其次是清明連假（4/3–4/6），4 天；其餘 6 個都是 3 天。若在前後請 5 天假，最長可連休 16 天。</p>
 <h3>2027 年台灣有幾天國定假日？</h3><p>依政府公告的辦公日曆，2027 年有 24 筆放假紀錄（含 8 天補假，以及 7 個落在週六、週日的假日），全年 365 天中放假 121 天（含週末）、上班 244 天。</p>
 <h3>2027 年春節連假放幾天？過年是哪幾天放假？</h3><p>2027 年春節連假（過年）放 7 天：從 2 月 4 日（週四） 放到 2 月 10 日（週三），包含小年夜、農曆除夕、春節、補假與 2 天週末。農曆除夕是 2 月 5 日（週五），大年初一是 2 月 6 日（週六）。春節假日遇到週末，政府在 2/9（二）、2/10（三） 補假。以上是政府行政機關辦公日曆；民間企業依勞動基準法與公司規定，放假天數以雇主公告為準。</p>
 <h3>2027 年春節連假前後要補班嗎？</h3><p>不用。2027 年整年都沒有補班日，春節連假前後照常週休，不需要補上班。</p>
@@ -390,7 +476,8 @@
 <h3>2027 年有補班日嗎？</h3><p>2027 年沒有任何補班日。依本站資料，2026 年起政府公告的辦公日曆都沒有補班日，國定假日遇上週六、週日時改以「補假」處理，也沒有過去那種需要週六補班的「彈性放假」。</p>
 <h3>2027 年請哪幾天假最划算？</h3><p>2027 年最划算的請法是接在春節連假前後，請 2 天（2/11（四）、2/12（五）），可從 2/4（四） 連休到 2/14（日），共 11 天。次佳方案：請 3 天（2/1（一）、2/2（二）、2/3（三）），可從 1/30（六） 連休到 2/10（三），共 12 天。</p>
 <h3>2027 年國慶連假是哪幾天？</h3><p>2027 年國慶連假是 10 月 9 日（週六） 至 10 月 11 日（週一），共 3 天，包含國慶日、補假。最佳請法：請 4 天（10/12（二）、10/13（三）、10/14（四）、10/15（五）），可從 10/9（六） 連休到 10/17（日），共 9 天。</p>
-<h3>2027 年的國定假日資料從哪裡來？可以用程式讀取嗎？</h3><p>資料來自政府資料開放平台的「中華民國政府行政機關辦公日曆表」（行政院人事行政總處，資料集 14718），每月自動同步。程式可直接讀取 JSON：https://cdn.jsdelivr.net/gh/imsyuan/taiwan-holidays/data/2027/holidays.json（國定假日）、https://cdn.jsdelivr.net/gh/imsyuan/taiwan-holidays/data/2027/makeup-workdays.json（補班日）、https://cdn.jsdelivr.net/gh/imsyuan/taiwan-holidays/data/2027.json（全年逐日）；AI agent 可透過 MCP server https://mcp.tw-holidays.gooliya.com/mcp 計算工作日與請假方案。</p>
+<h3>117 年（2028）行事曆公布了嗎？</h3><p>民國 117 年就是西元 2028 年。截至目前，本站資料只到 2027 年，行政院人事行政總處還沒有公布 117 年（2028）的辦公日曆，所以這裡不放任何 2028 年的假日日期。人事行政總處通常在前一年公布隔年的辦公日曆；公布後本站會同步更新，並新增 2028 年頁面。</p>
+<h3>2027 年的國定假日資料從哪裡來？可以用程式讀取嗎？</h3><p>資料來自政府資料開放平台的「中華民國政府行政機關辦公日曆表」（行政院人事行政總處，資料集 14718），每週自動同步。程式可直接讀取 JSON：https://cdn.jsdelivr.net/gh/imsyuan/taiwan-holidays/data/2027/holidays.json（國定假日）、https://cdn.jsdelivr.net/gh/imsyuan/taiwan-holidays/data/2027/makeup-workdays.json（補班日）、https://cdn.jsdelivr.net/gh/imsyuan/taiwan-holidays/data/2027.json（全年逐日）；AI agent 可透過 MCP server https://mcp.tw-holidays.gooliya.com/mcp 計算工作日與請假方案。</p>
 </section>
 <section class="card" aria-labelledby="api-h">
 <h2 id="api-h">2027 年資料下載與 API</h2>
@@ -407,7 +494,7 @@
 <nav class="pager" aria-label="前後年度"><a href="/2026/" rel="prev">← 2026 年國定假日與連假</a><span class="disabled">2028 年行事曆政府尚未公布</span></nav>
     </main>
     <footer class="site-footer container">
-        <p>資料來源：<a href="https://data.gov.tw/dataset/14718" rel="noopener noreferrer">政府資料開放平台／行政院人事行政總處「中華民國政府行政機關辦公日曆表」</a>（資料集 14718），每月自動同步；以政府最終公告為準。</p>
+        <p>資料來源：<a href="https://data.gov.tw/dataset/14718" rel="noopener noreferrer">政府資料開放平台／行政院人事行政總處「中華民國政府行政機關辦公日曆表」</a>（資料集 14718），每週自動同步；以政府最終公告為準。</p>
         <p>資料以 <a href="https://creativecommons.org/licenses/by/4.0/" rel="noopener noreferrer">CC BY 4.0</a> 釋出、程式碼採 MIT License。原始碼與資料產生腳本：<a href="https://github.com/imsyuan/taiwan-holidays" rel="noopener noreferrer">GitHub imsyuan/taiwan-holidays</a>。本頁由 <code>scripts/generate_pages.py</code> 從 <code>data/</code> 自動產生，不含人工維護的數字。</p>
     </footer>
 </body>
